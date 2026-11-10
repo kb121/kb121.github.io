@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <script>
+      // Early language resolution (keep this — prevents a flash of the wrong language).
+      (function () {
+        try {
+          var p = new URLSearchParams(location.search);
+          var fromUrl = p.get('lang');
+          var saved = localStorage.getItem('lang');
+          var lang =
+            fromUrl === 'en' || fromUrl === 'zh' ? fromUrl
+            : saved === 'en' || saved === 'zh' ? saved
+            : 'zh';
+          document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        } catch (_) {}
+      })();
+    </script>
+
+    <title data-zh="DeepSeek 的效率从哪里来:V4、V4.1-Flash 与 AMD 移植三篇连读 — 庄宏" data-en="Where DeepSeek's Efficiency Comes From: V4, V4.1-Flash and the AMD Port — Hong Zhuang">DeepSeek 的效率从哪里来:V4、V4.1-Flash 与 AMD 移植三篇连读 — 庄宏</title>
+    <meta name="description" content="三篇论文连读:DeepSeek-V4 压计算,V4.1-Flash 压 KV 缓存的存储和搬运,第三方 AMD MI250 移植报告只改执行路径。每个数字都标了论文页码。" />
+    <meta name="theme-color" content="#070817" />
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/notes.css?ver=2.5.0" rel="stylesheet" />
+
+    <style>
+      .ds-note {
+        --cmp: #38bdf8;
+        --mem: #34d399;
+        --hw: #fbbf24;
+        --full: #34d399;
+        --reidx: #fb923c;
+        --reuse: #a78bfa;
+        --swa: #38bdf8;
+        --warn: #fb7185;
+        --inset: color-mix(in srgb, var(--surface-strong), transparent 30%);
+      }
+      [data-theme="light"] .ds-note {
+        --cmp: #0369a1; --mem: #047857; --hw: #b45309;
+        --full: #047857; --reidx: #c2410c; --reuse: #6d28d9; --swa: #0369a1; --warn: #be123c;
+      }
+
+      .ds-note .ds-lede { font-size: 1.02rem; line-height: 1.85; }
+
+      .ds-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 1.2rem 0 1.6rem; }
+      .ds-kpi { padding: 13px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+      .ds-kpi b { display: block; font-family: var(--font-mono); font-size: 1.16rem; color: var(--accent-1); }
+      .ds-kpi span { display: block; margin-top: 4px; font-size: .74rem; line-height: 1.5; color: var(--text-muted); }
+
+      .ds-fig { margin: 1.6rem 0; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+      .ds-fig .fig-title { margin-bottom: 13px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .02em; color: var(--accent-1); }
+      .ds-fig .fig-cap { display: block; margin-top: 12px; font-size: .8rem; line-height: 1.65; color: var(--text-muted); }
+      .ds-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 12px; font-family: var(--font-mono); font-size: .66rem; color: var(--text-muted); }
+      .ds-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; background: var(--c); }
+
+      /* 三个关注点 */
+      .ds-arc { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+      .ds-step { padding: 14px; border: 1px solid var(--border); border-top: 3px solid var(--c); border-radius: 12px; background: var(--inset); }
+      .ds-step .t { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+      .ds-step .d { margin: 6px 0 6px; font-size: .98rem; font-weight: 700; color: var(--text); }
+      .ds-step .s { font-size: .76rem; line-height: 1.6; color: var(--text-muted); }
+
+      /* 数据流 */
+      .ds-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; align-items: stretch; }
+      .ds-stage { padding: 11px 9px; border: 1px solid var(--border); border-radius: 12px; background: var(--inset); text-align: center; }
+      .ds-stage .t { font-family: var(--font-mono); font-size: .56rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+      .ds-stage .d { margin: 6px 0 4px; font-family: var(--font-mono); font-size: .98rem; font-weight: 700; color: var(--c); }
+      .ds-stage .s { font-size: .68rem; color: var(--text-muted); line-height: 1.5; }
+
+      /* 参数条 */
+      .ds-bars { display: grid; gap: 7px; }
+      .ds-bhead { margin: 10px 0 2px; font-family: var(--font-mono); font-size: .62rem; color: var(--text-dim); }
+      .ds-brow { display: grid; grid-template-columns: 150px 1fr 104px; align-items: center; gap: 10px; }
+      @media (max-width: 620px) { .ds-brow { grid-template-columns: 104px 1fr 84px; } }
+      .ds-brow .nm { font-family: var(--font-mono); font-size: .66rem; color: var(--text); }
+      .ds-btrack { display: flex; gap: 2px; height: 20px; border-radius: 6px; background: var(--inset); overflow: hidden; }
+      .ds-btrack i { display: block; height: 100%; width: var(--w); background: var(--c); }
+      .ds-btrack i:last-child { border-radius: 0 6px 6px 0; }
+      .ds-brow .vl { font-family: var(--font-mono); font-size: .66rem; color: var(--text-muted); text-align: right; }
+
+      /* 40 层 */
+      .ds-strip { display: flex; flex-wrap: nowrap; gap: 2px; align-items: flex-end; }
+      .ds-strip i { display: block; flex: 1 1 0; min-width: 3px; max-width: 14px; height: 30px; border-radius: 3px; background: var(--c); }
+      .ds-strip i.s { --c: var(--swa); }
+      .ds-strip i.f { --c: var(--full); height: 40px; }
+      .ds-strip i.x { --c: var(--reidx); height: 36px; }
+      .ds-strip i.u { --c: color-mix(in srgb, var(--reuse), transparent 45%); }
+      .ds-strip b { display: block; flex: 0 0 5px; }
+      .ds-strip b.half { flex: 0 0 2px; height: 46px; margin: 0 6px; border-radius: 2px; background: var(--border-strong); }
+      .ds-ends { display: flex; justify-content: space-between; margin-top: 7px; font-family: var(--font-mono); font-size: .6rem; color: var(--text-dim); }
+
+      .ds-tw { overflow-x: auto; margin: 1.3rem 0; }
+      .ds-note table { width: 100%; border-collapse: collapse; font-size: .81rem; }
+      .ds-note table th, .ds-note table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+      .ds-note table th { font-family: var(--font-mono); font-size: .64rem; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-1); white-space: nowrap; }
+      .ds-note table td code { font-size: .73rem; }
+      .ds-note table td.num, .ds-note table th.num { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+      .ds-note table tbody tr:hover { background: var(--inset); }
+
+      .ds-verdict { margin: 1.2rem 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--warn), transparent 60%); border-radius: 10px; background: color-mix(in srgb, var(--warn), transparent 92%); font-size: .82rem; line-height: 1.72; color: var(--text-muted); }
+      .ds-verdict b { color: var(--text); }
+
+      .ds-takes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 13px; margin: 1.4rem 0; }
+      .ds-take { padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+      .ds-take .n { margin-bottom: 9px; font-family: var(--font-mono); font-size: .7rem; font-weight: 700; color: var(--text-dim); }
+      .ds-take h5 { margin: 0 0 8px; font-size: .92rem; }
+      .ds-take p { margin: 0; font-size: .82rem; line-height: 1.7; color: var(--text-muted); }
+    </style>
+  </head>
+  <body id="top" class="note-page ds-note">
+    <div class="aurora" aria-hidden="true">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+    </div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+    <div class="cursor-ring" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav role="navigation" aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../notes.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回笔记列表</span><span lang="en" class="i18n-en">Back to notes</span></a
+        >
+
+        <header class="note-head">
+          <div class="note-meta">
+            <span>2026-11-10</span>
+            <span class="tags"><span>MoE</span><span>Sparse Attention</span><span>KV Cache</span><span>Model Anatomy</span><span>Performance</span></span>
+          </div>
+          <h1><span lang="zh-CN" class="i18n-zh">DeepSeek 的效率从哪里来:V4、V4.1-Flash 与 AMD 移植三篇连读</span><span lang="en" class="i18n-en">Where DeepSeek's Efficiency Comes From: Reading V4, V4.1-Flash and the AMD Port Together</span></h1>
+        </header>
+
+        <div class="prose">
+          <p class="ds-lede">
+            <span lang="zh-CN" class="i18n-zh">这篇是我准备 TUM 一门 HPC 研讨课报告时的阅读笔记,连读三篇论文:<a href="https://arxiv.org/abs/2606.19348" target="_blank" rel="noopener">DeepSeek-V4</a>、<a href="https://arxiv.org/abs/2609.19969" target="_blank" rel="noopener">DeepSeek-V4.1-Flash</a>,以及一篇第三方的 <a href="https://arxiv.org/abs/2609.15627" target="_blank" rel="noopener">V4-Flash 在 AMD MI250 上的移植报告</a>。三篇放在一起看,关注点正好是一条线:<strong>先压计算,再压内存,最后落到具体硬件</strong>。</span>
+            <span lang="en" class="i18n-en">These are my reading notes from preparing a talk for an HPC seminar at TUM. They cover three papers read back to back: <a href="https://arxiv.org/abs/2606.19348" target="_blank" rel="noopener">DeepSeek-V4</a>, <a href="https://arxiv.org/abs/2609.19969" target="_blank" rel="noopener">DeepSeek-V4.1-Flash</a>, and a third-party <a href="https://arxiv.org/abs/2609.15627" target="_blank" rel="noopener">report on porting V4-Flash to AMD MI250</a>. Read together, their focus moves along one line: <strong>cut compute first, then memory, then make it run on a specific piece of hardware</strong>.</span>
+          </p>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">我想回答的是四个问题:训练成本为什么低、架构和系统各做了什么、这些办法能不能搬到别的模型上、有没有人独立验证过。文中每个数字都标了论文页码;凡是我自己数出来或推出来的,都单独说明。</span>
+            <span lang="en" class="i18n-en">I want to answer four questions: why training is comparatively cheap, what the architecture and the system each contribute, whether the methods transfer to other models, and whether anyone has checked the claims independently. Every number carries a page reference; anything I counted or inferred myself is marked as such.</span>
+          </p>
+
+          <div class="ds-kpis">
+            <div class="ds-kpi"><b>27% / 10%</b><span lang="zh-CN" class="i18n-zh">V4-Pro 对 V3.2,1M 上下文下的单 token FLOPs / KV 缓存</span><span lang="en" class="i18n-en">V4-Pro vs V3.2 at 1M context: single-token FLOPs / KV cache</span></div>
+            <div class="ds-kpi"><b>49 B / 1.6 T</b><span lang="zh-CN" class="i18n-zh">V4-Pro 每 token 激活参数 / 总参数</span><span lang="en" class="i18n-en">V4-Pro activated per token / total parameters</span></div>
+            <div class="ds-kpi"><b>890 B/token</b><span lang="zh-CN" class="i18n-zh">V4.1-Flash 全局 KV,约为 V4-Flash 的 1/4</span><span lang="en" class="i18n-en">V4.1-Flash global KV, about 1/4 of V4-Flash</span></div>
+            <div class="ds-kpi"><b>4 / 38</b><span lang="zh-CN" class="i18n-zh">38 个 CSA2 层只存 4 份主 KV(我按配置数的)</span><span lang="en" class="i18n-en">38 CSA2 layers keep just 4 main-KV copies (my count)</span></div>
+            <div class="ds-kpi"><b>88.63 tok/s</b><span lang="zh-CN" class="i18n-zh">8 个 MI250 GCD 上的单请求 decode</span><span lang="en" class="i18n-en">single-request decode on eight MI250 GCDs</span></div>
+          </div>
+
+          <h2><span lang="zh-CN" class="i18n-zh">一、三篇论文,三个关注点</span><span lang="en" class="i18n-en">1 · Three papers, three concerns</span></h2>
+
+          <div class="ds-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">图 1:关注点的变化</span><span lang="en" class="i18n-en">Figure 1 · How the focus moves</span></div>
+            <div class="ds-arc">
+              <div class="ds-step" style="--c: var(--cmp)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">① 算力</span><span lang="en" class="i18n-en">1 · Compute</span></div>
+                <div class="d">DeepSeek-V4</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">百万 token 上下文算得动。指标是估算的单 token FLOPs。改的是模型架构。</span><span lang="en" class="i18n-en">Make a million-token context computable. Metric: estimated single-token FLOPs. Changes the model architecture.</span></div>
+              </div>
+              <div class="ds-step" style="--c: var(--mem)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">② 内存</span><span lang="en" class="i18n-en">2 · Memory</span></div>
+                <div class="d">DeepSeek-V4.1-Flash</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">KV 缓存存得下、搬得动。指标是每 token 的 KV 字节数。改架构,也改部署系统。</span><span lang="en" class="i18n-en">Make the KV cache fit and move. Metric: KV bytes per token. Changes the architecture and the serving system.</span></div>
+              </div>
+              <div class="ds-step" style="--c: var(--hw)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">③ 硬件</span><span lang="en" class="i18n-en">3 · Hardware</span></div>
+                <div class="d">V4-Flash on AMD gfx90a</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">换一种 GPU 也跑得对、跑得快。指标是实测 tok/s 和 TTFT。不改模型,只改内核和并行方式。</span><span lang="en" class="i18n-en">Run correctly and fast on a different GPU. Metric: measured tok/s and TTFT. Model untouched; only kernels and parallelism change.</span></div>
+              </div>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">这是关注点的顺序,不是论文谱系。V4.1 是同一团队的下一代;AMD 报告是第三方做的,测的是 V4-Flash,作者明确写了不含 V4.1 的结果(报告 p2)。两条线都从 V4 出发。</span><span lang="en" class="i18n-en">This is an order of concerns, not a lineage. V4.1 is the same team's next model; the AMD report is third-party work on V4-Flash, and its author states that it contains no V4.1 results (report p2). Both lines start at V4.</span></span>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">从 V4 转向 V4.1 的理由是 V4.1 自己写的:稀疏注意力已经把长序列的计算成本压下来了,于是持久存储和数据搬运变成了更突出的瓶颈(V4.1 p4)。把三篇排成「算力 → 内存 → 硬件」则是我的归纳,三篇论文都没有这样自称。</span>
+            <span lang="en" class="i18n-en">The move from V4 to V4.1 is motivated in V4.1's own words: sparse attention has already cut the compute cost of long sequences, which makes persistent storage and data movement the more prominent bottlenecks (V4.1 p4). Lining the three up as compute → memory → hardware is my own summary; none of the papers describes itself that way.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">二、V4:先把计算量压下来</span><span lang="en" class="i18n-en">2 · V4: cut the compute first</span></h2>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">V4 的头条数字是:在 1M 上下文下,V4-Pro 相对 V3.2 只需要 27% 的单 token 推理 FLOPs 和 10% 的 KV 缓存;更小的 V4-Flash 是 10% 和 7%(V4 p5)。这里的 FLOPs 是论文估算的,按等效 FP8 FLOPs 计。它靠的是三样东西:压缩稀疏注意力、混合专家,以及一套训练安排。</span>
+            <span lang="en" class="i18n-en">V4's headline: at a 1M-token context, V4-Pro needs only 27% of the single-token inference FLOPs and 10% of the KV cache of V3.2; the smaller V4-Flash needs 10% and 7% (V4 p5). These FLOPs are the paper's estimate, counted as equivalent FP8 FLOPs. Three things get it there: compressed sparse attention, mixture-of-experts, and a training recipe.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">压缩稀疏注意力(CSA)</span><span lang="en" class="i18n-en">Compressed Sparse Attention (CSA)</span></h3>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">稠密注意力里,每个 query 要和前文全部 L 个 token 的 KV 算一遍。V3.2 的 DSA(DeepSeek Sparse Attention)加了一个很便宜的索引器先打分,只对分数最高的 k 个 KV 做真正的注意力。V4 的 CSA(Compressed Sparse Attention)在这之前又加了一步:先沿序列方向把 KV 压缩,再在压缩后的条目上做稀疏选择。</span>
+            <span lang="en" class="i18n-en">In dense attention every query attends to the KV of all L preceding tokens. V3.2's DSA (DeepSeek Sparse Attention) adds a cheap indexer that scores first, so real attention runs only on the top-k KV entries. V4's CSA (Compressed Sparse Attention) inserts one more step before that: compress the KV along the sequence, then do sparse selection over the compressed entries.</span>
+          </p>
+
+          <div class="ds-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">图 2:CSA 一层里的数据流(V4-Flash 的取值)</span><span lang="en" class="i18n-en">Figure 2 · Data flow inside one CSA layer (V4-Flash values)</span></div>
+            <div class="ds-flow">
+              <div class="ds-stage" style="--c: var(--text)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">原始 KV</span><span lang="en" class="i18n-en">Raw KV</span></div><div class="d">L</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">前文每个 token 一条</span><span lang="en" class="i18n-en">one entry per token</span></div>
+              </div>
+              <div class="ds-stage" style="--c: var(--mem)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">压缩</span><span lang="en" class="i18n-en">Compress</span></div><div class="d">L / 4</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">压缩率 m = 4</span><span lang="en" class="i18n-en">compression rate m = 4</span></div>
+              </div>
+              <div class="ds-stage" style="--c: var(--reuse)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">索引器打分</span><span lang="en" class="i18n-en">Indexer</span></div><div class="d">L / 4</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">每条一个分数</span><span lang="en" class="i18n-en">one score per entry</span></div>
+              </div>
+              <div class="ds-stage" style="--c: var(--reidx)">
+                <div class="t">Top-k</div><div class="d">512</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">V4-Pro 是 1024</span><span lang="en" class="i18n-en">1024 for V4-Pro</span></div>
+              </div>
+              <div class="ds-stage" style="--c: var(--cmp)">
+                <div class="t"><span lang="zh-CN" class="i18n-zh">核心注意力</span><span lang="en" class="i18n-en">Core attention</span></div><div class="d">512 + 128</div>
+                <div class="s"><span lang="zh-CN" class="i18n-zh">选中的 + 滑动窗口</span><span lang="en" class="i18n-en">selected + sliding window</span></div>
+              </div>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">核心注意力看到的条目数是固定的,不随上下文长度增长;随上下文增长的只有压缩后的缓存和索引器的打分量,而这两样都已经除以了 m。</span><span lang="en" class="i18n-en">The number of entries the core attention sees is fixed and does not grow with context. What still grows is the compressed cache and the indexer's scoring work, and both are already divided by m.</span></span>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">有三个细节值得记:</span>
+            <span lang="en" class="i18n-en">Three details are worth keeping:</span>
+          </p>
+          <ul>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>滑动窗口分支(SWA)</strong>。为了保证因果性,query 只能看前面已经压缩完的块,看不到自己所在块里的其他 token;而最近的 token 往往最相关。所以每层额外保留最近 128 个 token 的未压缩 KV,和选中的压缩 KV 一起进同一个核心注意力(V4 p13)。前两层干脆是纯滑动窗口注意力(V4 p24)。</span><span lang="en" class="i18n-en"><strong>The sliding-window branch (SWA).</strong> To stay causal, a query may only see blocks that are already fully compressed, so it cannot see the other tokens in its own block, yet the most recent tokens tend to matter most. Each layer therefore keeps the uncompressed KV of the last 128 tokens and feeds them into the same core attention alongside the selected compressed entries (V4 p13). The first two layers are pure sliding-window attention (V4 p24).</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>压缩是有重叠的</strong>。CSA 的每个压缩条目来自 2m 个原始 KV,相邻条目的来源有重叠,压缩时还带位置偏置(V4 p10)。这一点 V4.1 后来去掉了。</span><span lang="en" class="i18n-en"><strong>Compression overlaps.</strong> Each compressed CSA entry is built from 2m raw KV entries, adjacent entries share sources, and positional biases are used during compression (V4 p10). V4.1 later removes this.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>CSA 和 HCA 交替使用</strong>。HCA(Heavily Compressed Attention)压得更狠,但保持稠密注意力,不做稀疏选择(V4 p4)。</span><span lang="en" class="i18n-en"><strong>CSA alternates with HCA.</strong> HCA (Heavily Compressed Attention) compresses much harder but keeps attention dense, with no sparse selection (V4 p4).</span></li>
+          </ul>
+
+          <h3><span lang="zh-CN" class="i18n-zh">混合专家(MoE)</span><span lang="en" class="i18n-en">Mixture-of-Experts (MoE)</span></h3>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">MoE 把每层的前馈网络拆成很多个小「专家」,路由器给每个 token 挑几个来算。V4-Flash 每层有 1 个共享专家和 256 个路由专家,每个 token 激活 6 个路由专家(V4 p24)。所以模型可以「存得多、算得少」:总参数决定权重占多少显存,激活参数决定每个 token 算多少。</span>
+            <span lang="en" class="i18n-en">MoE splits each layer's feed-forward network into many small experts, and a router picks a few per token. V4-Flash has 1 shared expert and 256 routed experts per layer, with 6 routed experts active per token (V4 p24). The model can therefore store a lot and compute little: total parameters set how much memory the weights take, activated parameters set the work per token.</span>
+          </p>
+
+          <div class="ds-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">图 3:总参数与每 token 激活参数(两组各用各的刻度)</span><span lang="en" class="i18n-en">Figure 3 · Total vs activated parameters (each group has its own scale)</span></div>
+            <div class="ds-legend">
+              <span><i style="--c: var(--cmp)"></i><span lang="zh-CN" class="i18n-zh">总参数</span><span lang="en" class="i18n-en">total</span></span>
+              <span><i style="--c: color-mix(in srgb, var(--cmp), transparent 55%)"></i><span lang="zh-CN" class="i18n-zh">Engram 参数</span><span lang="en" class="i18n-en">Engram parameters</span></span>
+              <span><i style="--c: var(--reidx)"></i><span lang="zh-CN" class="i18n-zh">每 token 激活</span><span lang="en" class="i18n-en">activated per token</span></span>
+            </div>
+            <div class="ds-bars">
+              <div class="ds-bhead"><span lang="zh-CN" class="i18n-zh">总参数(满刻度 1600 B)</span><span lang="en" class="i18n-en">Total parameters (full scale 1600 B)</span></div>
+              <div class="ds-brow"><span class="nm">V4-Flash</span><div class="ds-btrack"><i style="--w: 17.75%; --c: var(--cmp)"></i></div><span class="vl">284 B</span></div>
+              <div class="ds-brow"><span class="nm">V4-Pro</span><div class="ds-btrack"><i style="--w: 100%; --c: var(--cmp)"></i></div><span class="vl">1600 B</span></div>
+              <div class="ds-brow"><span class="nm">V4.1-Flash</span><div class="ds-btrack"><i style="--w: 34.5%; --c: var(--cmp)"></i><i style="--w: 12.25%; --c: color-mix(in srgb, var(--cmp), transparent 55%)"></i></div><span class="vl">552 + 196 B</span></div>
+              <div class="ds-bhead"><span lang="zh-CN" class="i18n-zh">每 token 激活参数(满刻度 49 B)</span><span lang="en" class="i18n-en">Activated per token (full scale 49 B)</span></div>
+              <div class="ds-brow"><span class="nm">V4-Flash</span><div class="ds-btrack"><i style="--w: 26.53%; --c: var(--reidx)"></i></div><span class="vl">13 B</span></div>
+              <div class="ds-brow"><span class="nm">V4-Pro</span><div class="ds-btrack"><i style="--w: 100%; --c: var(--reidx)"></i></div><span class="vl">49 B</span></div>
+              <div class="ds-brow"><span class="nm">V4.1-Flash decode</span><div class="ds-btrack"><i style="--w: 32.65%; --c: var(--reidx)"></i></div><span class="vl">16 B</span></div>
+              <div class="ds-brow"><span class="nm">V4.1-Flash prefill</span><div class="ds-btrack"><i style="--w: 16.33%; --c: var(--reidx)"></i></div><span class="vl">8 B</span></div>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">数字出自 V4 p1 与 V4.1 p1、p7。两组条形的长度不能互相比较。V4.1-Flash 的 552 B 只是主干,另有 196 B 的 Engram 参数。V4.1 只发布了 Flash,没有 Pro。</span><span lang="en" class="i18n-en">Figures from V4 p1 and V4.1 p1, p7. Bar lengths are not comparable across the two groups. V4.1-Flash's 552 B is the backbone only; it has a further 196 B of Engram parameters. V4.1 ships only a Flash model, no Pro.</span></span>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">相对 V3,V4 在 MoE 上改了三处(V4 p7、p24):亲和度分数的激活函数从 Sigmoid 换成 Sqrt(Softplus);所有层都用 MoE,前 3 层用哈希路由,直接按输入 token ID 决定去哪些专家;取消了「一个 token 的专家最多分布在几个节点上」的限制,并重新设计了并行策略。另外,路由专家的权重用 FP4 精度存(V4 p5),这一点在第四节的 AMD 移植里会变成麻烦。</span>
+            <span lang="en" class="i18n-en">Relative to V3, V4 changes MoE in three places (V4 p7, p24): the affinity-score activation goes from Sigmoid to Sqrt(Softplus); every layer is MoE, with the first 3 using hash routing that picks experts straight from the input token ID; and the limit on how many nodes a token's experts may span is removed, with the parallelism strategy redesigned to compensate. Routed-expert weights are also stored in FP4 (V4 p5), which becomes a problem in the AMD port in section 4.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">训练安排</span><span lang="en" class="i18n-en">The training recipe</span></h3>
+
+          <ul>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>优化器</strong>:大部分参数用 Muon,嵌入层、预测头和 RMSNorm 权重用 AdamW(V4 p25)。</span><span lang="en" class="i18n-en"><strong>Optimizer:</strong> Muon for most parameters, AdamW for embeddings, the prediction head and RMSNorm weights (V4 p25).</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>序列长度课程</strong>:从 4K 开始,逐步拉到 16K、64K、1M。前 1T token(V4-Flash 共训练 32T)用稠密注意力预热,到 64K 这一档才打开稀疏注意力,而且先用一小段预热索引器(V4 p25)。</span><span lang="en" class="i18n-en"><strong>A sequence-length curriculum:</strong> start at 4K and extend to 16K, 64K and 1M. The first 1T tokens (of V4-Flash's 32T) warm up with dense attention; sparse attention is switched on at the 64K stage, after a short stage that warms up the indexer (V4 p25).</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>稳定性</strong>:论文发现 loss 尖峰总是和 MoE 层里的异常值有关,于是用「预先路由」(Anticipatory Routing)把主干和路由网络的更新解耦,只在出现尖峰时启用,额外的墙钟开销被压在约 20% 以内(V4 p26)。</span><span lang="en" class="i18n-en"><strong>Stability:</strong> the paper ties loss spikes to outliers in the MoE layers and decouples backbone and router updates with Anticipatory Routing, enabled only when a spike occurs, with the extra wall-clock cost bounded at about 20% (V4 p26).</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>系统侧</strong>:一个融合的 MoE 内核,让计算、通信和内存访问完全重叠(V4 p4)。相对不融合的基线,一般推理负载快 1.50–1.73 倍(V4 p16)。</span><span lang="en" class="i18n-en"><strong>System side:</strong> a single fused MoE kernel that fully overlaps computation, communication and memory access (V4 p4). Against non-fused baselines it is 1.50–1.73× faster on general inference workloads (V4 p16).</span></li>
+          </ul>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">为什么到 64K 才开稀疏,论文没有解释,下面是我的理解。V4-Flash 每 4 个 token 压成 1 条,Top-k 选 512 条:4K 序列只有约 1000 条压缩条目,选 512 等于留一半;到 64K 有约 16000 条,选 512 才是真正的稀疏。再加上 Top-k 不可导,索引器得先有一个成形的注意力分布可以模仿。</span>
+            <span lang="en" class="i18n-en">The paper does not say why sparsity waits until 64K; this is my reading. V4-Flash compresses 4 tokens into 1 entry and selects the top 512: a 4K sequence has only about 1000 compressed entries, so 512 keeps half of them, while at 64K there are about 16000 and 512 is genuinely sparse. Top-k is also non-differentiable, so the indexer needs a settled attention distribution to imitate first.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">三、V4.1-Flash:接着压 KV 的存储和搬运</span><span lang="en" class="i18n-en">3 · V4.1-Flash: now squeeze KV storage and movement</span></h2>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">V4.1 把 KV 分成两类来算账(V4.1 p4)。<strong>全局 KV</strong>是压缩注意力那一路的主 KV 加索引器的 K,随上下文增长,常驻显存(HBM)。<strong>持久 KV</strong>是为前缀复用而落到 SSD 或主机内存的那部分。滑动窗口的 KV 窗口固定,不随上下文增长。</span>
+            <span lang="en" class="i18n-en">V4.1 accounts for KV in two classes (V4.1 p4). <strong>Global KV</strong> is the main KV plus indexer K of the compressed-attention path; it grows with context and lives in HBM. <strong>Persistent KV</strong> is whatever is written to SSD or host memory for prefix reuse. Sliding-window KV has a fixed window and does not grow with context.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">CSA2:一组层共用一份主 KV</span><span lang="en" class="i18n-en">CSA2: a group of layers shares one main KV</span></h3>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">单层的数据流和 CSA 几乎一样,改动在跨层。每个 CSA2 层被静态指定为三种模式之一(V4.1 p10–11):</span>
+            <span lang="en" class="i18n-en">Within one layer the data flow is almost the same as CSA; the change is across layers. Each CSA2 layer is statically assigned one of three modes (V4.1 p10–11):</span>
+          </p>
+
+          <div class="ds-tw">
+            <table>
+              <thead><tr>
+                <th><span lang="zh-CN" class="i18n-zh">量</span><span lang="en" class="i18n-en">Quantity</span></th>
+                <th>Full</th><th>Reindex</th><th>Reuse</th>
+              </tr></thead>
+              <tbody>
+                <tr><td><span lang="zh-CN" class="i18n-zh">主 KV</span><span lang="en" class="i18n-en">Main KV</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td><td><span lang="zh-CN" class="i18n-zh">复用</span><span lang="en" class="i18n-en">reused</span></td><td><span lang="zh-CN" class="i18n-zh">复用</span><span lang="en" class="i18n-en">reused</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">索引键 K</span><span lang="en" class="i18n-en">Indexer K</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td><td><span lang="zh-CN" class="i18n-zh">复用</span><span lang="en" class="i18n-en">reused</span></td><td><span lang="zh-CN" class="i18n-zh">复用</span><span lang="en" class="i18n-en">reused</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">Top-k 索引</span><span lang="en" class="i18n-en">Top-k indices</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td><td><span lang="zh-CN" class="i18n-zh">本层重选</span><span lang="en" class="i18n-en">re-selected</span></td><td><span lang="zh-CN" class="i18n-zh">复用</span><span lang="en" class="i18n-en">reused</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">Query、滑动窗口 KV</span><span lang="en" class="i18n-en">Query, sliding-window KV</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td><td><span lang="zh-CN" class="i18n-zh">本层算</span><span lang="en" class="i18n-en">computed</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">这里容易混的是「主 KV」和「Top-k 索引」。主 KV 是整段上下文的全部压缩条目,是缓存本身,所有 query 共用;Top-k 索引只是「这个 query 从里面挑了哪 512 条」的一张名单。复用主 KV 省的是存储,复用名单省的是索引器的计算,两者是解耦的(V4.1 p10)。所以 Reindex 层的意思是:缓存照旧用,名单重新挑;Reuse 层连名单也沿用,但 Query 和滑动窗口 KV 仍是本层自己的,输出依然是新的。</span>
+            <span lang="en" class="i18n-en">The two things that get confused are main KV and top-k indices. Main KV is every compressed entry for the whole context; it is the cache itself and all queries share it. The top-k indices are just the list of which 512 entries one query picked. Reusing main KV saves storage; reusing the list saves indexer compute; the two are decoupled (V4.1 p10). A Reindex layer keeps the cache and picks a new list. A Reuse layer keeps the list too, but its query and sliding-window KV are still its own, so its output is still new.</span>
+          </p>
+
+          <div class="ds-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">图 4:V4.1-Flash 40 层各自的模式</span><span lang="en" class="i18n-en">Figure 4 · The mode of each of V4.1-Flash's 40 layers</span></div>
+            <div class="ds-legend">
+              <span><i style="--c: var(--swa)"></i><span lang="zh-CN" class="i18n-zh">纯滑动窗口</span><span lang="en" class="i18n-en">pure sliding window</span></span>
+              <span><i style="--c: var(--full)"></i>Full</span>
+              <span><i style="--c: var(--reidx)"></i>Reindex</span>
+              <span><i style="--c: color-mix(in srgb, var(--reuse), transparent 45%)"></i>Reuse</span>
+            </div>
+            <div class="ds-strip" role="img" aria-label="40 layers: 2 sliding-window, then three encoder groups of one Full and five Reuse, then five decoder groups of four, the first starting with Full and the other four with Reindex">
+              <i class="s"></i><i class="s"></i><b></b>
+              <i class="f"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="f"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="f"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i>
+              <b class="half"></b>
+              <i class="f"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="x"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="x"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="x"></i><i class="u"></i><i class="u"></i><i class="u"></i><b></b>
+              <i class="x"></i><i class="u"></i><i class="u"></i><i class="u"></i>
+            </div>
+            <div class="ds-ends"><span><span lang="zh-CN" class="i18n-zh">编码器 1–20 层,压缩率 m = 2</span><span lang="en" class="i18n-en">encoder, layers 1–20, m = 2</span></span><span><span lang="zh-CN" class="i18n-zh">解码器 21–40 层,m = 1</span><span lang="en" class="i18n-en">decoder, layers 21–40, m = 1</span></span></div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">按 V4.1 p22 的配置画出。数一下:38 个 CSA2 层里有 4 个 Full、4 个 Reindex、30 个 Reuse,也就是只存 4 份主 KV、算 8 次 Top-k。这三个数是我数出来的,论文没有直接给。</span><span lang="en" class="i18n-en">Drawn from the configuration on V4.1 p22. Counting them: the 38 CSA2 layers contain 4 Full, 4 Reindex and 30 Reuse, i.e. only 4 main-KV copies and 8 top-k computations. Those three counts are mine; the paper does not state them.</span></span>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">除了跨层重用,CSA2 还简化了两处(V4.1 p10):压缩器去掉了重叠和绝对位置嵌入;索引键 K 直接由主 KV 投影得到,不再从隐藏状态另走一遍压缩。解码器里还有一个<strong>分层稀疏索引器</strong>(Hierarchical Sparse Indexer):第一个 Full 层照常扫全部可见位置,同时圈出一个候选池,最多 2048 个块、每块 8 个位置,共 16384 个;后面的 Reindex 层只在池子里打分,计算量从随上下文线性增长变成常数(V4.1 p11–12、p22)。</span>
+            <span lang="en" class="i18n-en">Beyond cross-layer reuse, CSA2 simplifies two things (V4.1 p10): the compressor loses its overlap and absolute positional embedding, and indexer K is projected directly from main KV instead of taking a separate compression path from the hidden states. The decoder also gets a <strong>Hierarchical Sparse Indexer</strong>: the first Full layer still scans every visible position and also builds a candidate pool of up to 2048 blocks of 8 positions, 16384 in total; later Reindex layers score only inside that pool, turning their cost from linear in context length into a constant (V4.1 p11–12, p22).</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">FP4:三处用法,目的不同</span><span lang="en" class="i18n-en">FP4: three uses with different purposes</span></h3>
+
+          <div class="ds-tw">
+            <table>
+              <thead><tr>
+                <th><span lang="zh-CN" class="i18n-zh">FP4 用在哪</span><span lang="en" class="i18n-en">Where FP4 is used</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">目的</span><span lang="en" class="i18n-en">Purpose</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">计算前反量化吗</span><span lang="en" class="i18n-en">Dequantized before use?</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">出处</span><span lang="en" class="i18n-en">Source</span></th>
+              </tr></thead>
+              <tbody>
+                <tr><td><span lang="zh-CN" class="i18n-zh">索引器的 Q / K(V4 起)</span><span lang="en" class="i18n-en">Indexer Q / K (since V4)</span></td><td><span lang="zh-CN" class="i18n-zh">加速打分,所以用硬件支持最广的 MXFP4</span><span lang="en" class="i18n-en">faster scoring, hence the widely supported MXFP4</span></td><td><span lang="zh-CN" class="i18n-zh">否</span><span lang="en" class="i18n-en">no</span></td><td>V4.1 p14</td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">路由专家权重(V4 起)</span><span lang="en" class="i18n-en">Routed-expert weights (since V4)</span></td><td><span lang="zh-CN" class="i18n-zh">省权重显存;现有硬件上 FP4×FP8 的峰值 FLOPs 和 FP8×FP8 一样</span><span lang="en" class="i18n-en">smaller weights; on today's hardware FP4×FP8 peaks at the same FLOPs as FP8×FP8</span></td><td><span lang="zh-CN" class="i18n-zh">否</span><span lang="en" class="i18n-en">no</span></td><td>V4 p5</td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">主 KV 缓存(V4.1 新增)</span><span lang="en" class="i18n-en">Main KV cache (new in V4.1)</span></td><td><span lang="zh-CN" class="i18n-zh">只为省存储,不为加速矩阵乘</span><span lang="en" class="i18n-en">storage only, not faster matmul</span></td><td><span lang="zh-CN" class="i18n-zh">是,在注意力之前</span><span lang="en" class="i18n-en">yes, before attention</span></td><td>V4.1 p14</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">正因为主 KV 要先反量化,它才能选一个更准、但硬件不直接支持的格式:E2M1,每 16 个通道共用一个 E4M3 缩放因子,做法仿 NVFP4 但去掉了全局缩放。论文算过动态范围:这个格式能表示到 448 × 6 = 2688,而 512 通道的 KV 潜向量绝对值上界约为 √512 ≈ 22.6,训练中实测最大约 10。量化放在 RoPE 之后,用量化感知训练(QAT)在后训练阶段引入;滑动窗口 KV 对量化敏感,保持 FP8。相对 V4 的 FP8 主 KV,存储接近减半(以上均 V4.1 p14)。反量化到什么精度,论文没有写。</span>
+            <span lang="en" class="i18n-en">Because main KV is dequantized first, it can use a more accurate format that hardware does not support natively: E2M1 with one E4M3 scale per 16 channels, following NVFP4 but dropping the global scale. The paper checks the dynamic range: the format reaches 448 × 6 = 2688, while the 512-channel KV latent is bounded by about √512 ≈ 22.6 and the largest value seen in training is about 10. Quantization happens after RoPE and is introduced with quantization-aware training (QAT) in post-training; sliding-window KV is sensitive to quantization and stays FP8. Against V4's FP8 main KV, storage nearly halves (all V4.1 p14). The paper does not say what precision the cache is dequantized to.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">CED 与 SWA Bounded Replay</span><span lang="en" class="i18n-en">CED and SWA Bounded Replay</span></h3>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">V4.1 的主干是因果编码器-解码器(Causal Encoder-Decoder,CED):prefill 只跑编码器那一半,每 token 激活 8B 参数;decode 跑全部,激活 16B(V4.1 p1)。对输入远多于输出的 agent 负载,这直接省了一半的 prefill 计算。</span>
+            <span lang="en" class="i18n-en">V4.1's backbone is a Causal Encoder-Decoder (CED): prefill runs only the encoder half and activates 8B parameters per token; decode runs everything and activates 16B (V4.1 p1). For input-heavy agent workloads that directly halves prefill compute.</span>
+          </p>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">滑动窗口 KV 不压缩、每层都有,落盘很贵,而且它只在一次活跃会话的分钟级窗口内被复用(V4.1 p19)。V4.1 的做法是干脆不把它放进持久缓存,缺了就重放最近的 token 近似重建,这就是 SWA Bounded Replay(V4.1 p19–20)。重建结果和原始值在数学上不等价,论文自己也把可能的能力下降列为局限(V4.1 p37)。</span>
+            <span lang="en" class="i18n-en">Sliding-window KV is uncompressed, exists in every layer, is expensive to persist, and is only reused within a minute-scale window inside an active session (V4.1 p19). V4.1 simply stops persisting it and, when it is missing, replays the most recent tokens to rebuild it approximately: SWA Bounded Replay (V4.1 p19–20). The rebuilt state is not mathematically equivalent to the original, and the paper lists possible capability degradation as a limitation (V4.1 p37).</span>
+          </p>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">合起来的结果(V4.1 p1、p5):全局 KV 890 字节/token,约为 V4-Flash 的 1/4;持久 KV 约为 1/8;上下文从 4K 拉到 1M,长了 256 倍,单 token 的 Decode FLOPs 只增加 1/4。</span>
+            <span lang="en" class="i18n-en">The combined result (V4.1 p1, p5): global KV at 890 bytes per token, about 1/4 of V4-Flash; persistent KV at about 1/8; and when context grows 256-fold from 4K to 1M, single-token decode FLOPs rise by only 1/4.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">四、AMD MI250:不改模型,只改执行路径</span><span lang="en" class="i18n-en">4 · AMD MI250: same model, different execution path</span></h2>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">第三篇是单作者的工程报告:把 V4-Flash 用 SGLang 跑在 4 块 AMD Instinct MI250 上。每块 MI250 有两个 GCD,共 8 个,每个约 64 GiB 显存(报告 p1–2)。原始的 FP4 / FP8 混合权重原样保留,只换执行路径。作者自己说这篇的贡献「更窄,针对硬件」(报告 p1)。</span>
+            <span lang="en" class="i18n-en">The third paper is a single-author engineering report: V4-Flash served through SGLang on four AMD Instinct MI250 cards. Each MI250 has two GCDs, eight in total, each with about 64 GiB of memory (report p1–2). The original mixed FP4 / FP8 weights are kept as they are; only the execution path changes. The author calls the contribution narrower and hardware-specific (report p1).</span>
+          </p>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">麻烦的根源在硬件能力:MI250 的 CDNA2 架构有 INT8 / BF16 / FP16 的矩阵和点积指令,但<strong>没有原生的 FP4 矩阵核</strong>,而 V4-Flash 的路由专家权重正是 FP4(报告 p2)。优化可以归成三类:</span>
+            <span lang="en" class="i18n-en">The root difficulty is a hardware capability: MI250's CDNA2 architecture has INT8 / BF16 / FP16 matrix and dot instructions but <strong>no native FP4 matrix core</strong>, while V4-Flash's routed-expert weights are FP4 (report p2). The optimizations fall into three groups:</span>
+          </p>
+
+          <div class="ds-tw">
+            <table>
+              <thead><tr>
+                <th><span lang="zh-CN" class="i18n-zh">类别</span><span lang="en" class="i18n-en">Group</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">做了什么</span><span lang="en" class="i18n-en">What was done</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">实测</span><span lang="en" class="i18n-en">Measured</span></th>
+              </tr></thead>
+              <tbody>
+                <tr><td><span lang="zh-CN" class="i18n-zh">GPU 内核优化</span><span lang="en" class="i18n-en">GPU kernel work</span></td><td><span lang="zh-CN" class="i18n-zh">1M 的逻辑 KV 池让索引器内核即使只有短前缀也要覆盖 262,144 个 key 位置;加一个守卫跳过没有有效 key 的空块</span><span lang="en" class="i18n-en">with a 1M logical KV pool the indexer kernel covered 262,144 key positions even for a short prefix; a guard now skips tiles with no valid keys</span></td><td><span lang="zh-CN" class="i18n-zh">8K 输入、32 并发的对照测试:169.7 → 611.1 tok/s(p8–9)</span><span lang="en" class="i18n-en">8K-input, 32-concurrency controlled test: 169.7 → 611.1 tok/s (p8–9)</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">低精度计算</span><span lang="en" class="i18n-en">Low-precision compute</span></td><td><span lang="zh-CN" class="i18n-zh">FP4 权重保持 4 bit 打包,不离线展开;激活在线量化成 INT8;E2M1 的半字节映射成整数,走 INT8 点积指令,最后再乘缩放因子</span><span lang="en" class="i18n-en">FP4 weights stay packed at 4 bits with no offline expansion; activations are quantized to INT8 online; E2M1 nibbles map to integers and go through the INT8 dot instruction, with scaling applied afterwards</span></td><td><span lang="zh-CN" class="i18n-zh">最初的直接路径,1028 个 token 的 prompt 首 token 要约 12.9 秒(p4)</span><span lang="en" class="i18n-en">the initial direct path needed about 12.9 s to first token for a 1028-token prompt (p4)</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">拓扑感知并行</span><span lang="en" class="i18n-en">Topology-aware parallelism</span></td><td><span lang="zh-CN" class="i18n-zh">放弃专家并行,所有专家本地算;用 AIter 的 peer-read 自定义 all-reduce 替代固定延迟高的 RCCL</span><span lang="en" class="i18n-en">drop expert parallelism so every expert is computed locally; replace the high-fixed-latency RCCL path with AIter's peer-read custom all-reduce</span></td><td><span lang="zh-CN" class="i18n-zh">这一步是最大的一跳:约 25.54 → 60.20 tok/s(p4)</span><span lang="en" class="i18n-en">the largest single jump: about 25.54 → 60.20 tok/s (p4)</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3><span lang="zh-CN" class="i18n-zh">从 all-to-all 到 all-reduce</span><span lang="en" class="i18n-en">From all-to-all to all-reduce</span></h3>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">这两个词不是一回事。<strong>all-to-all</strong> 是每张卡给每张别的卡发不同的数据,不做运算;专家并行(EP)里每个 MoE 层要做两次:把 token 发到专家所在的卡(dispatch),算完再发回来(combine),每次发多少由路由决定。<strong>all-reduce</strong> 是每张卡拿出形状相同的张量,逐元素求和,所有卡得到同一个结果;张量并行(TP)里每个专家被切成几片,token 不用搬,只需要把各卡的部分结果加起来。</span>
+            <span lang="en" class="i18n-en">The two terms are different things. <strong>All-to-all</strong> means every card sends different data to every other card, with no arithmetic; expert parallelism (EP) needs it twice per MoE layer: dispatch tokens to the cards that own their experts, then combine the results back, with sizes decided by routing. <strong>All-reduce</strong> means every card contributes a tensor of the same shape, they are summed element-wise, and every card ends up with the same result; in tensor parallelism (TP) each expert is sliced across cards, tokens stay put, and only partial results need adding up.</span>
+          </p>
+
+          <div class="ds-tw">
+            <table>
+              <thead><tr>
+                <th><span lang="zh-CN" class="i18n-zh">配置</span><span lang="en" class="i18n-en">Configuration</span></th>
+                <th class="num"><span lang="zh-CN" class="i18n-zh">单请求 tok/s</span><span lang="en" class="i18n-en">single-request tok/s</span></th>
+                <th><span lang="zh-CN" class="i18n-zh">说明</span><span lang="en" class="i18n-en">Note</span></th>
+              </tr></thead>
+              <tbody>
+                <tr><td>TP4 / EP4 + Mori all-to-all</td><td class="num">14.2–15.0</td><td><span lang="zh-CN" class="i18n-zh">修正后的基线(p4)</span><span lang="en" class="i18n-en">corrected baseline (p4)</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">TP4 / EP1,无 all-to-all</span><span lang="en" class="i18n-en">TP4 / EP1, no all-to-all</span></td><td class="num">≈ 20.14</td><td><span lang="zh-CN" class="i18n-zh">所有专家本地算(p4)</span><span lang="en" class="i18n-en">all experts local (p4)</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">+ peer-read all-reduce</span><span lang="en" class="i18n-en">+ peer-read all-reduce</span></td><td class="num">≈ 25.54 → 60.20</td><td><span lang="zh-CN" class="i18n-zh">替代 RCCL(p4)</span><span lang="en" class="i18n-en">replaces RCCL (p4)</span></td></tr>
+                <tr><td><span lang="zh-CN" class="i18n-zh">TP8 / EP1,最终配置</span><span lang="en" class="i18n-en">TP8 / EP1, final configuration</span></td><td class="num">88.63</td><td><span lang="zh-CN" class="i18n-zh">64 并发时合计 1327.10(p1)</span><span lang="en" class="i18n-en">1327.10 in aggregate at concurrency 64 (p1)</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ds-verdict">
+            <span lang="zh-CN" class="i18n-zh"><b>读这张表要小心。</b>作者自己提醒了两点:换专家分解方式同时也改变了计算的形状,所以前两行的差距<b>不能</b>全算成通信成本(p4);最终的 TP8 结果用的是另一套测试协议,不能和 TP4 的历史数字相除来宣称扩展效率(p4)。另外,这台机器没有 RDMA 网卡是主机的配置,不是 MI250 的属性(p2)。</span>
+            <span lang="en" class="i18n-en"><b>Read this table carefully.</b> The author gives two warnings: changing the expert decomposition also changes compute shapes, so the gap between the first two rows does <b>not</b> isolate communication cost (p4); and the final TP8 result uses a different test protocol, so it must not be divided by the historical TP4 numbers to claim scaling efficiency (p4). Also, the missing RDMA NIC is a property of this host, not of MI250 (p2).</span>
+          </div>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">peer-read all-reduce 具体怎么做,报告没展开,我去读了公开的 <a href="https://github.com/ROCm/aiter" target="_blank" rel="noopener">ROCm/aiter</a> 源码里的 <code>custom_all_reduce</code>。思路是:每张卡先把自己的缓冲区通过 IPC 句柄注册给其他卡,之后在<strong>一个 GPU 内核里</strong>直接读所有对端的缓冲区、在本地求和,不经过通信库。所有卡按同一个顺序累加,所以得到逐位相同的结果。小张量走一阶段(每张卡读所有对端);大张量走两阶段(先 reduce-scatter 再 all-gather)。同步用的是普通的标志位数组而不是原子操作,源码注释里写的原因是 PCIe 链路不支持对端原子操作。需要说明的是,仓库的当前版本比报告新,作者具体用了哪个变体,从报告里确认不了。</span>
+            <span lang="en" class="i18n-en">The report does not spell out how peer-read all-reduce works, so I read <code>custom_all_reduce</code> in the public <a href="https://github.com/ROCm/aiter" target="_blank" rel="noopener">ROCm/aiter</a> source. The idea: each card first registers its buffer with the others through an IPC handle; after that, <strong>a single GPU kernel</strong> reads every peer's buffer directly and sums locally, with no communication library in the path. All cards accumulate in the same order, so the results are bitwise identical. Small tensors take the one-stage path (every card reads every peer); large ones take two stages (reduce-scatter, then all-gather). Synchronization uses plain flag arrays rather than atomics, and the source comment gives the reason: peer atomics are not supported over PCIe links. One caveat: the repository's current head is newer than the report, and the report does not let me confirm which variant the author used.</span>
+          </p>
+
+          <p>
+            <span lang="zh-CN" class="i18n-zh">这篇报告对「性能分析方法」本身也有用。它靠的是对照实验(ABBA 顺序的服务级测试、组件级基准、固定 token 的数值核对),并且明说没有做基于硬件计数器的 Roofline 分析(报告 p13)。它还反复区分两个测量边界:常驻 decode 的 tok/s 和整个 HTTP 请求的速率。同一个修复在前者是 3.6 倍,在后者只有约 1.5 倍(p8)。</span>
+            <span lang="en" class="i18n-en">The report is also useful as a lesson in method. It relies on controlled experiments (service-level tests in ABBA order, component benchmarks, fixed-token numerical checks) and says plainly that it offers no hardware-counter Roofline analysis (report p13). It also keeps two measurement boundaries apart: resident decode tok/s and whole-HTTP-request rate. The same fix is 3.6× on the former and only about 1.5× on the latter (p8).</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">五、回到四个问题</span><span lang="en" class="i18n-en">5 · Back to the four questions</span></h2>
+
+          <h3><span lang="zh-CN" class="i18n-zh">训练成本为什么低</span><span lang="en" class="i18n-en">Why training is comparatively cheap</span></h3>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">我的回答是三层相乘。MoE 让 1.6T 参数的 V4-Pro 每个 token 只激活 49B;压缩稀疏注意力让长上下文不再按平方增长;系统层再让通信和计算重叠,并用 FP8 / FP4 低精度。训练安排本身也在省:大部分 token 在短序列上训练,长序列留到后期。</span>
+            <span lang="en" class="i18n-en">My answer is three factors multiplied together. MoE lets the 1.6T-parameter V4-Pro activate only 49B per token; compressed sparse attention stops long context from growing quadratically; and the system layer overlaps communication with computation and uses FP8 / FP4 precision. The schedule saves too: most tokens are trained at short sequence lengths, with long sequences left for late in training.</span>
+          </p>
+          <div class="ds-verdict">
+            <span lang="zh-CN" class="i18n-zh"><b>但这给不出一个成本数字。</b>V4 论文没有给训练用的 GPU 型号,也没有给 GPU 小时;全文提到硬件平台的地方,只是说专家并行方案在 NVIDIA GPU 和华为昇腾 NPU 上都验证过(V4 p16)。能引用的只有 <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">V3 技术报告</a>里的 278.8 万 H800 GPU 小时,按每小时 2 美元折算约 557.6 万美元,而且报告自己说明这只是正式训练那一次,不含前期研究和消融实验。</span>
+            <span lang="en" class="i18n-en"><b>This does not produce a cost figure.</b> The V4 paper gives neither the GPU models used for training nor any GPU-hours; where it names hardware at all, it says only that its expert-parallel scheme was validated on NVIDIA GPUs and Huawei Ascend NPUs (V4 p16). The only citable number is from the <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">V3 technical report</a>: 2.788M H800 GPU-hours, about $5.576M at $2 per hour, and that report notes it covers the official training run only, not prior research or ablations.</span>
+          </div>
+
+          <h3><span lang="zh-CN" class="i18n-zh">架构和系统各自做了什么</span><span lang="en" class="i18n-en">What architecture and system each do</span></h3>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">架构负责「少算、少存」:减少每个 token 的 FLOPs 和字节数。系统负责「硬件不闲着」:让实际跑出来的速度更接近硬件上限。AMD 报告是后者的极端例子,模型一个参数都没动,单请求吞吐从十几 tok/s 做到了 88 tok/s。两者各贡献多少,三篇论文都没有给出可以直接相除的拆分。</span>
+            <span lang="en" class="i18n-en">Architecture is responsible for computing and storing less: fewer FLOPs and bytes per token. The system is responsible for keeping the hardware busy: bringing measured speed closer to what the hardware allows. The AMD report is the extreme case of the latter: not one parameter changed, and single-request throughput went from the mid-teens to 88 tok/s. None of the three papers gives a split that would let you divide one contribution by the other.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">能不能搬到别的模型上</span><span lang="en" class="i18n-en">Does it transfer</span></h3>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">通用的部件已经有人搬了。我之前拆过的<a href="hy4-anatomy.html">混元 Hy4 preview</a>,<code>config</code> 里就写着 <code>use_dsa: true</code>,而且 78 层只有 21 层持有索引器,其余层复用上游的选择结果,和 CSA2 的 Reuse 是同一类想法。系统侧也有开源的部分:V4 把融合 MoE 内核以 MegaMoE2 的名字开源在 <a href="https://github.com/deepseek-ai/DeepGEMM" target="_blank" rel="noopener">DeepGEMM</a> 里(V4 p16),更早的专家并行通信库 <a href="https://github.com/deepseek-ai/DeepEP" target="_blank" rel="noopener">DeepEP</a> 也是公开的。难搬的是绑定在一起的那部分:1M 上下文的训练课程、配套的 QAT、为特定硬件写的内核。AMD 报告说明了后者的代价:换一种 GPU,FP4 这一项就得重新设计整条计算路径。</span>
+            <span lang="en" class="i18n-en">The general-purpose parts have already been carried over. <a href="hy4-anatomy.html">Hunyuan Hy4 preview</a>, which I took apart earlier, sets <code>use_dsa: true</code> in its <code>config</code>, and only 21 of its 78 layers hold an indexer while the rest reuse an upstream selection, the same kind of idea as CSA2's Reuse mode. Parts of the system side are open as well: V4 releases its fused MoE kernel as MegaMoE2 inside <a href="https://github.com/deepseek-ai/DeepGEMM" target="_blank" rel="noopener">DeepGEMM</a> (V4 p16), and the earlier expert-parallel communication library <a href="https://github.com/deepseek-ai/DeepEP" target="_blank" rel="noopener">DeepEP</a> is public too. What is hard to move is the tightly coupled part: the 1M-context training curriculum, the matching QAT, and kernels written for particular hardware. The AMD report shows the price of the last one: on a different GPU, FP4 alone forces a redesign of the whole compute path.</span>
+          </p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">有没有人独立验证过</span><span lang="en" class="i18n-en">Has anyone checked independently</span></h3>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">我找到两类,都只验证了一部分。一是上面这篇 AMD 报告:第三方在另一种硬件上把推理跑通并测了吞吐,但它验证的是「能跑、多快」,不是 V4 论文里 27% / 10% 这两个比例。二是 <a href="https://arxiv.org/abs/2611.05984" target="_blank" rel="noopener">SimpleHC</a>:它系统地研究了 V4 用到的超连接(Hyper-Connections)结构,指出其训练开销不可忽略,并给出一个更简单的设计,在测试的最大规模上相对普通残差只多 2.4% 的端到端训练时间。<strong>我没有找到</strong>任何第三方重新测量 V4 的 FLOPs / KV 比例或训练成本的工作。</span>
+            <span lang="en" class="i18n-en">I found two kinds of work, each checking only a part. One is the AMD report above: a third party got inference running on different hardware and measured throughput, but that verifies that it runs and how fast, not V4's 27% / 10% ratios. The other is <a href="https://arxiv.org/abs/2611.05984" target="_blank" rel="noopener">SimpleHC</a>, a systematic study of the Hyper-Connections structure V4 uses; it finds the training overhead non-negligible and proposes a simpler design that costs only 2.4% extra end-to-end training time over a plain residual baseline at its largest tested scale. <strong>I did not find</strong> any third-party re-measurement of V4's FLOPs / KV ratios or of its training cost.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">六、要点</span><span lang="en" class="i18n-en">6 · Takeaways</span></h2>
+
+          <div class="ds-takes">
+            <div class="ds-take"><div class="n">01</div>
+              <h5><span lang="zh-CN" class="i18n-zh">瓶颈是一个一个换的</span><span lang="en" class="i18n-en">Bottlenecks get replaced one at a time</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">V4 把计算压下去之后,KV 的存储和搬运就成了下一个瓶颈;V4.1 的指标也跟着从 FLOPs 换成了字节/token。看一篇论文在优化什么,先看它报的是什么指标。</span><span lang="en" class="i18n-en">Once V4 pushed compute down, storing and moving KV became the next bottleneck, and V4.1's metric changed from FLOPs to bytes per token to match. To see what a paper optimizes, look first at the metric it reports.</span></p></div>
+            <div class="ds-take"><div class="n">02</div>
+              <h5><span lang="zh-CN" class="i18n-zh">缓存和索引是两样东西</span><span lang="en" class="i18n-en">The cache and the index are separate things</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">CSA2 把「存哪些 KV」和「每个 query 挑哪些」拆开,各自跨层复用。前者省显存,后者省索引器计算,所以才会有 Reindex 这种只重选、不重存的中间模式。</span><span lang="en" class="i18n-en">CSA2 separates which KV are stored from which ones each query picks, and reuses each across layers on its own. The first saves memory, the second saves indexer compute, which is why an in-between mode like Reindex can re-select without re-storing.</span></p></div>
+            <div class="ds-take"><div class="n">03</div>
+              <h5><span lang="zh-CN" class="i18n-zh">同一个 FP4,三种用途</span><span lang="en" class="i18n-en">One FP4, three jobs</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">索引器用它加速计算,专家权重用它省显存,主 KV 用它省存储。只有最后一种会先反量化,所以它可以选硬件不直接支持的格式。说「用了 FP4」之前要先问是哪一处。</span><span lang="en" class="i18n-en">The indexer uses it to compute faster, expert weights use it to save memory, main KV uses it to save storage. Only the last is dequantized first, so only it can pick a format hardware does not support natively. Before saying a model uses FP4, ask where.</span></p></div>
+            <div class="ds-take"><div class="n">04</div>
+              <h5><span lang="zh-CN" class="i18n-zh">论文数字和实测之间隔着一层硬件</span><span lang="en" class="i18n-en">Hardware sits between paper numbers and measurements</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">FLOPs 和字节数是按设计算出来的。到了没有原生 FP4 的 MI250 上,同一个模型最初首 token 要等十几秒。效率结论要说清楚是在哪种硬件上成立的。</span><span lang="en" class="i18n-en">FLOPs and byte counts are computed from the design. On MI250, which has no native FP4, the same model at first took over ten seconds to its first token. An efficiency claim should say which hardware it holds on.</span></p></div>
+            <div class="ds-take"><div class="n">05</div>
+              <h5><span lang="zh-CN" class="i18n-zh">测量边界要写明</span><span lang="en" class="i18n-en">State the measurement boundary</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">AMD 报告里同一个修复,按常驻 decode 算是 3.6 倍,按整个 HTTP 请求算只有约 1.5 倍。两个数都对,只是量的不是同一段。</span><span lang="en" class="i18n-en">In the AMD report the same fix is 3.6× by resident decode and only about 1.5× by whole HTTP request. Both numbers are right; they measure different spans.</span></p></div>
+            <div class="ds-take"><div class="n">06</div>
+              <h5><span lang="zh-CN" class="i18n-zh">训练成本目前无法从论文核算</span><span lang="en" class="i18n-en">Training cost cannot be audited from the papers</span></h5>
+              <p><span lang="zh-CN" class="i18n-zh">V4 没有给 GPU 型号和 GPU 小时。能说清楚的是「为什么便宜」的机制,说不清楚的是「便宜多少」。</span><span lang="en" class="i18n-en">V4 gives neither GPU models nor GPU-hours. The mechanisms behind why it is cheap can be explained; how much cheaper cannot.</span></p></div>
+          </div>
+
+          <blockquote>
+            <span lang="zh-CN" class="i18n-zh">数字均出自三篇论文的 arXiv 版本(2606.19348、2609.19969、2609.15627v2),页码按 PDF 页计。以下几项是我自己数或推的,不是论文原话:CSA2 的「4 份主 KV、8 次 Top-k、30 个 Reuse 层」;「到 64K 才开稀疏」的原因;「算力 → 内存 → 硬件」这个排法。custom all-reduce 的机制来自 ROCm/aiter 的公开源码,仓库版本晚于报告。独立验证一节只代表我检索到的范围。</span>
+            <span lang="en" class="i18n-en">All numbers come from the arXiv versions of the three papers (2606.19348, 2609.19969, 2609.15627v2), with PDF page numbers. The following are my own counts or inferences, not statements from the papers: CSA2's 4 main-KV copies, 8 top-k computations and 30 Reuse layers; the reason sparsity waits until 64K; and the compute → memory → hardware framing. The custom all-reduce mechanism is taken from the public ROCm/aiter source, whose current version postdates the report. The independent-verification section reflects only what my search turned up.</span>
+          </blockquote>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../notes.html"><span lang="zh-CN" class="i18n-zh">返回笔记</span><span lang="en" class="i18n-en">Back to notes</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=2.5.0" defer></script>
+  </body>
+</html>

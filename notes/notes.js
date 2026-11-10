@@ -38,6 +38,20 @@
 
 window.NOTES = [
   {
+    slug: "deepseek-v4-efficiency",
+    title: {
+      zh: "DeepSeek 的效率从哪里来:V4、V4.1-Flash 与 AMD 移植三篇连读",
+      en: "Where DeepSeek's Efficiency Comes From: V4, V4.1-Flash and the AMD Port",
+    },
+    summary: {
+      zh: "连读三篇论文,关注点正好是一条线:DeepSeek-V4 用压缩稀疏注意力(CSA)和 MoE 把 1M 上下文的计算压到 V3.2 的 27% FLOPs、10% KV;V4.1-Flash 用 CSA2 跨层重用(38 层只存 4 份主 KV)和 FP4 主 KV 把全局 KV 压到 890 字节/token;第三方的 AMD MI250 移植报告不改模型,只改内核、低精度路径和并行方式,单请求做到 88.63 tok/s。顺带讲清主 KV 与 Top-k 索引的区别、FP4 的三种用途、all-to-all 与 all-reduce 的区别,并回答四个问题:训练成本为什么低、架构和系统各做了什么、能否迁移、有没有独立验证。每个数字都标了论文页码。",
+      en: "Three papers read back to back, whose focus moves along one line. DeepSeek-V4 uses Compressed Sparse Attention and MoE to bring 1M-context compute down to 27% of V3.2's FLOPs and 10% of its KV. V4.1-Flash uses CSA2 cross-layer reuse (38 layers keep only 4 main-KV copies) and an FP4 main KV cache to reach 890 bytes of global KV per token. A third-party AMD MI250 port leaves the model alone and changes only kernels, the low-precision path and the parallelism scheme, reaching 88.63 tok/s for a single request. Along the way: main KV vs top-k indices, the three different uses of FP4, all-to-all vs all-reduce, and four questions — why training is cheap, what architecture and system each contribute, what transfers, and what has been independently checked. Every number carries a page reference.",
+    },
+    date: "2026-11-10",
+    tags: ["MoE", "Sparse Attention", "KV Cache", "Model Anatomy", "Performance"],
+    category: "model",
+  },
+  {
     slug: "gpu-accelerator-specs",
     title: {
       zh: "AI 加速卡官方参数对比",
