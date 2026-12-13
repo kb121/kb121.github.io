@@ -1,0 +1,14 @@
+[
+ {
+  "date": "2026-12-13",
+  "slope_mtn": "60",
+  "slope_valley": "30",
+  "nature_mtn": "85",
+  "lifts_open": 44,
+  "lifts_total": 58,
+  "pistes_open": 51,
+  "pistes_total": 105,
+  "snow_mtn_model": 4.1,
+  "avalanche": 3
+ }
+]
