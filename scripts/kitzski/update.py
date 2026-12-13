@@ -14,6 +14,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -24,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT_HTML = os.path.join(ROOT, "kitzski.html")
 HISTORY = os.path.join(HERE, "history.json")
+WEATHER_CACHE = os.path.join(HERE, "weather_cache.json")
 NA = "未获取"
 UA = "Mozilla/5.0 (compatible; kitzski-daily-page/1.0; +https://www.hzhuang.org/)"
 
@@ -55,12 +58,24 @@ def now_berlin():
     return dt.datetime.now(TZ)
 
 
-def fetch(url, params=None, timeout=30):
+def fetch(url, params=None, timeout=30, retries=4):
     if params:
         url = url + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en,de;q=0.8"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+    wait = 20
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
+                raise
+        except urllib.error.URLError:
+            if attempt == retries - 1:
+                raise
+        print(f"retry {url.split('?')[0]} in {wait}s")
+        time.sleep(wait)
+        wait *= 2
 
 
 def stamp():
@@ -68,15 +83,23 @@ def stamp():
 
 
 # ---------- Open-Meteo ----------
-def get_weather(elev):
+def get_weather_both():
+    """One request for valley (760 m) and mountain (1900 m), to stay gentle on the API."""
     params = {
-        "latitude": LAT, "longitude": LON, "elevation": elev,
+        "latitude": f"{LAT},{LAT}", "longitude": f"{LON},{LON}", "elevation": "760,1900",
         "past_days": 3, "forecast_days": 3, "timezone": "Europe/Berlin",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max",
         "current": "temperature_2m,weather_code,wind_speed_10m,snow_depth",
         "hourly": "snow_depth",
     }
-    j = json.loads(fetch(OM_URL, params))
+    data = json.loads(fetch(OM_URL, params))
+    if isinstance(data, dict):
+        data = [data]
+    read = stamp()
+    return [parse_weather(j, read) for j in data]
+
+
+def parse_weather(j, read):
     d = j["daily"]
     depth = {}
     for t, v in zip(j["hourly"]["time"], j["hourly"]["snow_depth"]):
@@ -94,7 +117,7 @@ def get_weather(elev):
             "wind": d["wind_speed_10m_max"][i],
             "depth": depth.get(day),
         })
-    return {"current": j.get("current", {}), "days": days, "read": stamp()}
+    return {"current": j.get("current", {}), "days": days, "read": read}
 
 
 # ---------- kitzski.at snow report (HTML) ----------
@@ -282,6 +305,8 @@ def render(now, wv, wm, snow, status, history, weather_err, snow_err):
     today_html += "</div>"
     wread = (wm or wv or {}).get("read", NA)
     wsrc = f"来源：Open-Meteo 预报接口（{LAT} N, {LON} E），读取于 {wread}。" if (wv or wm) else f"Open-Meteo 未获取（{esc(weather_err)}）。"
+    if wm and wm.get("stale"):
+        wsrc = f"本次读取 Open-Meteo 失败（{esc(wm['stale'])}），下面是 {wread} 读到的数据，“今天”一行可能不是今天。" + wsrc
 
     # snow
     def cm(k):
@@ -385,11 +410,19 @@ def main():
     wv = wm = None
     weather_err = snow_err = ""
     try:
-        wv = get_weather(760)
-        wm = get_weather(1900)
+        wv, wm = get_weather_both()
+        with open(WEATHER_CACHE, "w", encoding="utf-8") as f:
+            json.dump({"valley": wv, "mountain": wm}, f, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001
         weather_err = str(e)[:120]
         errs.append("weather: " + weather_err)
+        if os.path.exists(WEATHER_CACHE):
+            with open(WEATHER_CACHE, encoding="utf-8") as f:
+                cache = json.load(f)
+            # only reuse a read from today or yesterday, and say so on the page
+            if cache.get("mountain", {}).get("read", "")[:10] >= (now.date() - dt.timedelta(days=1)).isoformat():
+                wv, wm = cache["valley"], cache["mountain"]
+                wv["stale"] = wm["stale"] = weather_err
     try:
         snow = get_snow_report()
         if snow:

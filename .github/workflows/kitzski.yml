@@ -25,13 +25,13 @@ jobs:
 
       - name: Commit and push if changed
         run: |
-          if git diff --quiet -- kitzski.html scripts/kitzski/history.json; then
+          if git diff --quiet -- kitzski.html scripts/kitzski/history.json && [ -z "$(git status --porcelain scripts/kitzski/weather_cache.json)" ]; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add kitzski.html scripts/kitzski/history.json
+          git add -A -- kitzski.html scripts/kitzski/
           git commit -m "Update kitzski.html ($(TZ=Europe/Berlin date +%F))"
           git pull --rebase origin main
           git push origin HEAD:main
