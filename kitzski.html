@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KitzSki 雪况日报</title>
+<title>KitzSki 滑雪日预报</title>
 <style>
   :root{--bg:#f4f7fb;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#e2e8f0;--accent:#1f6fd1;--good:#1a8a4a;--warn:#b26a00;--bad:#c0392b}
   @media (prefers-color-scheme: dark){:root{--bg:#0f141b;--card:#18202b;--text:#e6edf5;--muted:#93a1b3;--line:#2a3543;--accent:#6aa8ff;--good:#4cc985;--warn:#f0b04a;--bad:#ff7b6b}}
@@ -34,49 +34,44 @@
   .t-warn{background:rgba(178,106,0,.15);color:var(--warn)}
   h3{font-size:14px;margin:14px 0 6px;color:var(--muted)}
   .note{font-size:13px;color:var(--muted)}
+  section.trip{border:2px solid var(--accent)}
+  tr.trip-row td{font-weight:700;background:rgba(31,111,209,.08)}
+  .grid.small .v{font-size:16px}
+  .note{margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-  <h1>KitzSki 雪况日报</h1>
+  <h1>KitzSki 滑雪日天气与雪况预报</h1>
   <div class="sub">Kitzbühel · Kirchberg · Jochberg · Pass Thurn（奥地利蒂罗尔）</div>
-  <div class="sub">最后更新：2026-12-13 23:02（Europe/Berlin）</div>
+  <div class="sub">最后更新：2026-12-13 23:20（Europe/Berlin）</div>
   <div class="countdown">距 12 月 22 日（周二）滑雪还有 9 天</div>
 
-  <section>
-    <h2>今天天气 · 12 月 13 日（周日）</h2>
-    <div class="grid"><div class="stat"><div class="k">山谷 约 760 m · 现在</div><div class="v">2.5 °C <small>小雨</small></div><div class="k">风 8 km/h · 今日 3.5 / −7.4 °C</div></div><div class="stat"><div class="k">山上 约 1900 m · 现在</div><div class="v">−3.5 °C <small>小阵雪</small></div><div class="k">风 20 km/h · 今日 −1.2 / −7.2 °C</div></div><div class="stat"><div class="k">今日降水（山谷 / 山上）</div><div class="v">7.7 <small>/ 6.1 mm</small></div></div><div class="stat"><div class="k">今日新雪（山谷 / 山上）</div><div class="v">0.2 <small>/ 4.1 cm</small></div><div class="k">模型估算</div></div></div>
-    <div class="src">来源：Open-Meteo 预报接口（47.446 N, 12.392 E），读取于 2026-12-13 23:02。“现在”为读取时刻的模型值。</div>
-  </section>
+  <section class="trip"><h2>12 月 22 日（周二）滑雪日预报</h2><div class="grid"><div class="stat"><div class="k">天气（山上）</div><div class="v">大阵雪</div><div class="k">降水概率 30%</div></div><div class="stat"><div class="k">山上 约 1900 m</div><div class="v">−4.0 <small>/ −14.5 °C</small></div></div><div class="stat"><div class="k">山谷 约 760 m</div><div class="v">3.3 <small>/ −7.1 °C</small></div></div><div class="stat"><div class="k">当天降雪（山上 / 山谷）</div><div class="v">7.7 <small>/ 2.8 cm</small></div></div><div class="stat"><div class="k">当天降水（山上 / 山谷）</div><div class="v">11.0 <small>/ 9.8 mm</small></div></div><div class="stat"><div class="k">冻结高度（白天平均）</div><div class="v">1329 <small>m</small></div><div class="k">低于约 1900 m 时山上偏冷、下雪</div></div><div class="stat"><div class="k">山上风速 / 阵风</div><div class="v">7 <small>/ 26 km/h</small></div></div><div class="stat"><div class="k">预计自然雪深（山上 / 山谷）</div><div class="v">34 <small>/ 40 cm</small></div><div class="k">模型估算，不是雪道雪深</div></div></div><div class="src">距今 9 天的预报，越远越不准，7 天以上只看趋势。</div></section>
 
   <section>
-    <h2>前三天天气与预报</h2>
+    <h2>12 月 19–22 日预报</h2>
     <h3>山上 约 1900 m</h3>
-    <div class="scroll"><table><tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm</th><th>降雪 cm</th><th>雪深 cm*</th></tr><tr class=""><td>12-10 周四</td><td>小阵雪</td><td>−1.3 / −4.5</td><td>13.2</td><td>7.1</td><td>15</td></tr><tr class=""><td>12-11 周五</td><td>小阵雪</td><td>−2.1 / −8.1</td><td>28.2</td><td>19.0</td><td>20</td></tr><tr class=""><td>12-12 周六</td><td>小阵雪</td><td>−6.6 / −8.1</td><td>3.7</td><td>2.5</td><td>22</td></tr><tr class="today"><td>12-13 今天</td><td>小阵雪</td><td>−1.2 / −7.2</td><td>6.1</td><td>4.1</td><td>17</td></tr><tr class="fc"><td>12-14 周一 预报</td><td>小雪</td><td>−3.3 / −4.2</td><td>11.9</td><td>8.3</td><td>19</td></tr><tr class="fc"><td>12-15 周二 预报</td><td>中雪</td><td>3.7 / −3.3</td><td>8.6</td><td>5.9</td><td>30</td></tr></table></div>
+    <div class="scroll"><table><tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm（概率）</th><th>降雪 cm</th><th>冻结高度 m</th><th>风/阵风 km/h</th><th>雪深 cm*</th></tr><tr class=""><td>12-19 周六（还有 6 天）</td><td>阴</td><td>3.0 / −0.2</td><td>0.0 <small>(11%)</small></td><td>0.0</td><td>2090</td><td>10 / 39</td><td>12</td></tr><tr class=""><td>12-20 周日（还有 7 天）</td><td>中雪</td><td>4.1 / −7.3</td><td>1.7 <small>(63%)</small></td><td>0.9</td><td>2243</td><td>10 / 43</td><td>10</td></tr><tr class=""><td>12-21 周一（还有 8 天）</td><td>小阵雪</td><td>−4.0 / −18.1</td><td>2.8 <small>(60%)</small></td><td>1.9</td><td>937</td><td>10 / 27</td><td>34</td></tr><tr class="trip-row"><td>12-22 周二（还有 9 天）</td><td>大阵雪</td><td>−4.0 / −14.5</td><td>11.0 <small>(30%)</small></td><td>7.7</td><td>1329</td><td>7 / 26</td><td>34</td></tr></table></div>
     <h3>山谷 约 760 m（Kitzbühel 镇）</h3>
-    <div class="scroll"><table><tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm</th><th>降雪 cm</th><th>雪深 cm*</th></tr><tr class=""><td>12-10 周四</td><td>小阵雪</td><td>2.7 / 0.5</td><td>15.4</td><td>0.0</td><td>0</td></tr><tr class=""><td>12-11 周五</td><td>小阵雪</td><td>2.9 / −0.4</td><td>25.6</td><td>5.0</td><td>1</td></tr><tr class=""><td>12-12 周六</td><td>小阵雪</td><td>1.8 / −6.0</td><td>1.7</td><td>1.2</td><td>11</td></tr><tr class="today"><td>12-13 今天</td><td>中雨</td><td>3.5 / −7.4</td><td>7.7</td><td>0.2</td><td>10</td></tr><tr class="fc"><td>12-14 周一 预报</td><td>冻雨</td><td>3.5 / 1.0</td><td>23.5</td><td>1.1</td><td>4</td></tr><tr class="fc"><td>12-15 周二 预报</td><td>小雨</td><td>4.8 / 1.1</td><td>8.5</td><td>0.0</td><td>2</td></tr></table></div>
-    <div class="src">* 雪深为 Open-Meteo 模型在当天 12:00 的估算值，是自然积雪，和雪场压实雪道的实测雪深不同，以下方官网数字为准。来源：Open-Meteo 预报接口（47.446 N, 12.392 E），读取于 2026-12-13 23:02。</div>
+    <div class="scroll"><table><tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm（概率）</th><th>降雪 cm</th><th>冻结高度 m</th><th>风/阵风 km/h</th><th>雪深 cm*</th></tr><tr class=""><td>12-19 周六（还有 6 天）</td><td>阴</td><td>9.5 / 2.6</td><td>0.0 <small>(12%)</small></td><td>0.0</td><td>2089</td><td>6 / 17</td><td>7</td></tr><tr class=""><td>12-20 周日（还有 7 天）</td><td>中雨</td><td>9.7 / −0.5</td><td>1.2 <small>(57%)</small></td><td>0.0</td><td>2230</td><td>7 / 19</td><td>6</td></tr><tr class=""><td>12-21 周一（还有 8 天）</td><td>小阵雪</td><td>2.9 / −8.1</td><td>3.8 <small>(57%)</small></td><td>0.3</td><td>937</td><td>9 / 25</td><td>39</td></tr><tr class="trip-row"><td>12-22 周二（还有 9 天）</td><td>小阵雪</td><td>3.3 / −7.1</td><td>9.8 <small>(30%)</small></td><td>2.8</td><td>1329</td><td>7 / 25</td><td>40</td></tr></table></div>
+    <div class="src">预报，越远越不准。* 雪深为模型在当天 12:00 的自然积雪估算，和雪场压实雪道的雪深不同。冻结高度为 9–15 点平均，低于山顶高度时山上以雪为主。来源：Open-Meteo 预报接口（47.446 N, 12.392 E，最佳模型组合），预报读取于 2026-12-13 23:20。</div>
   </section>
 
   <section>
-    <h2>雪况（官网 Schneebericht）</h2>
-    <div class="grid"><div class="stat"><div class="k">雪道雪深 · 山上</div><div class="v">60 cm</div></div><div class="stat"><div class="k">雪道雪深 · 山谷</div><div class="v">30 cm</div></div><div class="stat"><div class="k">自然雪深 · 山上</div><div class="v">85 cm</div></div><div class="stat"><div class="k">镇上雪深</div><div class="v">12 cm</div></div><div class="stat"><div class="k">雪道状况</div><div class="v">粉雪 <small>Pulverschnee</small></div></div><div class="stat"><div class="k">最近降雪</div><div class="v">12.12.2026</div></div><div class="stat"><div class="k">气温 山上 / 山谷</div><div class="v">1 <small>/ 1 °C</small></div></div><div class="stat"><div class="k">雪崩危险等级</div><div class="v">3 <small>/ 5</small></div><div class="k"><span class="tag t-warn">显著 Significant</span></div></div><div class="stat"><div class="k">今日新雪（官网）</div><div class="v">未获取</div><div class="k">官网未单列</div></div></div>
-    <div class="src">来源：kitzski.at 雪况页（KitzSki snow report），读取于 2026-12-13 23:02。雪崩等级来自 kitzski.at 实时数据接口。离开雪道前请看蒂罗尔雪崩预警。</div>
+    <h2>预报变化（看趋势）</h2>
+    <div class="scroll"><table><tr><th>哪天的预报</th><th>22 日天气</th><th>22 日山上 °C</th><th>22 日山上降雪 cm</th><th>22 日山谷降水 mm</th><th>22 日冻结高度 m</th><th>19–22 日山上降雪合计 cm</th></tr><tr><td>12-13</td><td>大阵雪</td><td>−4.0 / −14.5</td><td>7.7</td><td>9.8</td><td>1329</td><td>10.5</td></tr></table></div>
+    <div class="src">每天更新时记下当天对 22 日和 19–22 日的预报（山上 约 1900 m），最近 10 次。</div>
   </section>
 
   <section>
-    <h2>缆车和雪道开放</h2>
-    <div class="grid"><div class="stat"><div class="k">缆车 / 拖牵 开放</div><div class="v">44 <small>/ 58</small></div><div class="bar"><span style="width:75.9%"></span></div></div><div class="stat"><div class="k">雪道 开放（条）</div><div class="v">51 <small>/ 105</small></div><div class="bar"><span style="width:48.6%"></span></div><div class="k">初级 27/44 · 中级 17/31 · 高级 6/15 · 野雪路线 0/14</div></div><div class="stat"><div class="k">开放雪道长度</div><div class="v">89.7 <small>/ 197.8 km</small></div></div></div><h3>还关着的缆车（官网列表）</h3><div style="font-size:14px">A5 Ganslern <span class="k">(12-19 起)</span> · B6 Streiteckmulde · D6 Hieslegg <span class="k">(12-19 起)</span> · D7 Usterkar <span class="k">(12-19 起)</span> · D8 Hochsaukaser <span class="k">(12-19 起)</span> · D10 Übungslift Aschau <span class="k">(12-19 起)</span> · D11 Sun Kid Aschau <span class="k">(12-19 起)</span> · E2 Schatzerlift (Übungslift) <span class="k">(12-18 起)</span> · G2 Pass Thurn <span class="k">(12-23 起)</span> · G3 Sun Kid Resterhöhe <span class="k">(12-19 起)</span> · H4 Raintal <span class="k">(12-18 起)</span> · H8 Eggl <span class="k">(12-18 起)</span> · H10 SunKid Trattalmmulde · H11 Bichlalm <span class="k">(12-18 起)</span> · H12 Schneekatze <span class="k">(12-18 起)</span></div>
-    <div class="src">来源：kitzski.at 缆车与雪道状态（官网状态页背后的数据接口），读取于 2026-12-13 23:02。开放数和总数取官网实时汇总；分难度和公里数取官网设施列表，两者偶尔差一条。</div>
+    <h2>雪场当前状态</h2>
+    <div class="grid small"><div class="stat"><div class="k">雪道雪深 山上 / 山谷</div><div class="v">60 cm <small>/ 30 cm</small></div></div><div class="stat"><div class="k">自然雪深 山上</div><div class="v">85 cm</div></div><div class="stat"><div class="k">雪道状况</div><div class="v">粉雪 <small>Pulverschnee</small></div></div><div class="stat"><div class="k">最近降雪</div><div class="v">12.12.2026</div></div><div class="stat"><div class="k">缆车开放</div><div class="v">44 <small>/ 58</small></div><div class="bar"><span style="width:75.9%"></span></div></div><div class="stat"><div class="k">雪道开放（条）</div><div class="v">51 <small>/ 105</small></div><div class="bar"><span style="width:48.6%"></span></div></div><div class="stat"><div class="k">开放雪道长度</div><div class="v">89.7 <small>/ 197.8 km</small></div></div><div class="stat"><div class="k">雪崩等级</div><div class="v">3 <small>/ 5 显著 Significant</small></div></div></div><div class="note">雪道分难度开放：初级 27/44 · 中级 17/31 · 高级 6/15 · 野雪路线 0/14</div><div class="note">还没开季的缆车：A5 Ganslern (12-19 起) · D6 Hieslegg (12-19 起) · D7 Usterkar (12-19 起) · D8 Hochsaukaser (12-19 起) · D10 Übungslift Aschau (12-19 起) · D11 Sun Kid Aschau (12-19 起) · E2 Schatzerlift (Übungslift) (12-18 起) · G2 Pass Thurn (12-23 起) · G3 Sun Kid Resterhöhe (12-19 起) · H4 Raintal (12-18 起) · H8 Eggl (12-18 起) · H11 Bichlalm (12-18 起) · H12 Schneekatze (12-18 起)</div>
+    <div class="src">来源：kitzski.at 雪况页和缆车/雪道状态（官网数据接口），读取于 2026-12-13 23:20。这些是当下状态，没有预报。</div>
+    <div class="note">最近三天（山上，模型实况）：12-10 小阵雪 −1.3/−4.5 °C，雪 7.1 cm · 12-11 小阵雪 −2.1/−8.1 °C，雪 19.0 cm · 12-12 小阵雪 −6.6/−8.1 °C，雪 2.5 cm</div>
   </section>
 
-  <section>
-    <h2>历史记录</h2>
-    <div class="scroll"><table><tr><th>日期</th><th>山上雪道 cm</th><th>山谷雪道 cm</th><th>缆车开放</th><th>雪道开放</th><th>山上新雪 cm*</th><th>雪崩等级</th></tr><tr><td>12-13</td><td>60</td><td>30</td><td>44/58</td><td>51/105</td><td>4.1</td><td>3</td></tr></table></div>
-    <div class="src">每天更新时记一行，最近 14 天。* 山上新雪为 Open-Meteo 1900 m 当日降雪估算。</div>
-  </section>
-
-  <div class="src" style="text-align:center;margin-top:18px">每天早上 8:45 左右自动更新（到 12 月 22 日为止）· 数据仅供参考，出发前以官网为准</div>
+  <div class="src" style="text-align:center;margin-top:18px">每天早上 8:45 左右自动更新（到 12 月 22 日为止）· 数据仅供参考，出发前以官网和蒂罗尔雪崩预警为准</div>
 </main>
 </body>
 </html>
