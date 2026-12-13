@@ -25,7 +25,7 @@ TRIP_DATE = dt.date(2026, 12, 22)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT_HTML = os.path.join(ROOT, "kitzski.html")
-HISTORY = os.path.join(HERE, "history.json")
+FORECAST_HISTORY = os.path.join(HERE, "forecast_history.json")
 WEATHER_CACHE = os.path.join(HERE, "weather_cache.json")
 NA = "未获取"
 UA = "Mozilla/5.0 (compatible; kitzski-daily-page/1.0; +https://www.hzhuang.org/)"
@@ -83,14 +83,18 @@ def stamp():
 
 
 # ---------- Open-Meteo ----------
-def get_weather_both():
-    """One request for valley (760 m) and mountain (1900 m), to stay gentle on the API."""
+TARGET_DAYS = [TRIP_DATE - dt.timedelta(days=n) for n in (3, 2, 1, 0)]  # 19, 20, 21, 22 Dec
+
+
+def get_weather_both(today):
+    """One request for valley (760 m) and mountain (1900 m): last 3 days + forecast up to the trip day."""
+    fdays = max(3, min(16, (TRIP_DATE - today).days + 1))
     params = {
         "latitude": f"{LAT},{LAT}", "longitude": f"{LON},{LON}", "elevation": "760,1900",
-        "past_days": 3, "forecast_days": 3, "timezone": "Europe/Berlin",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max",
-        "current": "temperature_2m,weather_code,wind_speed_10m,snow_depth",
-        "hourly": "snow_depth",
+        "past_days": 3, "forecast_days": fdays, "timezone": "Europe/Berlin",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,"
+                 "wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max",
+        "hourly": "snow_depth,freezing_level_height",
     }
     data = json.loads(fetch(OM_URL, params))
     if isinstance(data, dict):
@@ -99,28 +103,41 @@ def get_weather_both():
     return [parse_weather(j, read) for j in data]
 
 
+def _daily_get(d, key, i):
+    arr = d.get(key)
+    return arr[i] if arr and i < len(arr) else None
+
+
 def parse_weather(j, read):
     d = j["daily"]
-    depth = {}
-    for t, v in zip(j["hourly"]["time"], j["hourly"]["snow_depth"]):
-        if t.endswith("T12:00"):
-            depth[t[:10]] = v
-    days = []
+    h = j.get("hourly") or {}
+    noon_depth, fz = {}, {}
+    for idx, t in enumerate(h.get("time", [])):
+        day, hour = t[:10], int(t[11:13])
+        if hour == 12 and h.get("snow_depth"):
+            noon_depth[day] = h["snow_depth"][idx]
+        if 9 <= hour <= 15 and h.get("freezing_level_height"):
+            v = h["freezing_level_height"][idx]
+            if v is not None:
+                fz.setdefault(day, []).append(v)
+    days = {}
     for i, day in enumerate(d["time"]):
-        days.append({
+        days[day] = {
             "date": day,
-            "code": d["weather_code"][i],
-            "tmax": d["temperature_2m_max"][i],
-            "tmin": d["temperature_2m_min"][i],
-            "precip": d["precipitation_sum"][i],
-            "snow": d["snowfall_sum"][i],
-            "wind": d["wind_speed_10m_max"][i],
-            "depth": depth.get(day),
-        })
-    return {"current": j.get("current", {}), "days": days, "read": read}
+            "code": _daily_get(d, "weather_code", i),
+            "tmax": _daily_get(d, "temperature_2m_max", i),
+            "tmin": _daily_get(d, "temperature_2m_min", i),
+            "precip": _daily_get(d, "precipitation_sum", i),
+            "pprob": _daily_get(d, "precipitation_probability_max", i),
+            "snow": _daily_get(d, "snowfall_sum", i),
+            "wind": _daily_get(d, "wind_speed_10m_max", i),
+            "gust": _daily_get(d, "wind_gusts_10m_max", i),
+            "depth": noon_depth.get(day),
+            "freeze": round(sum(fz[day]) / len(fz[day])) if fz.get(day) else None,
+        }
+    return {"days": days, "read": read}
 
 
-# ---------- kitzski.at snow report (HTML) ----------
 def html_tokens(page):
     text = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     text = re.sub(r"<(script|style)\b.*?</\1>", "", text, flags=re.S | re.I)
@@ -235,46 +252,19 @@ def num(v, nd=1, unit=""):
     except (TypeError, ValueError):
         return NA
     s = f"{f:.{nd}f}" if nd else f"{round(f):d}"
-    s = s.replace("-", "−")
-    return s + unit
+    return s.replace("-", "−") + unit
 
 
-def weekday(datestr):
-    return WEEK[dt.date.fromisoformat(datestr).weekday()]
+def cm_from_m(v):
+    return NA if v is None else f"{round(v * 100):d}"
 
 
-def weather_table(days, today):
-    rows = []
-    for d in days:
-        cls, label = "", f"{d['date'][5:]} {weekday(d['date'])}"
-        if d["date"] == today:
-            cls, label = "today", f"{d['date'][5:]} 今天"
-        elif d["date"] > today:
-            cls, label = "fc", f"{d['date'][5:]} {weekday(d['date'])} 预报"
-        depth = NA if d["depth"] is None else f"{round(d['depth'] * 100):d}"
-        rows.append(
-            f'<tr class="{cls}"><td>{esc(label)}</td><td>{esc(WMO.get(d["code"], NA))}</td>'
-            f'<td>{num(d["tmax"])} / {num(d["tmin"])}</td><td>{num(d["precip"])}</td>'
-            f'<td>{num(d["snow"])}</td><td>{depth}</td></tr>'
-        )
-    head = "<tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm</th><th>降雪 cm</th><th>雪深 cm*</th></tr>"
-    return '<div class="scroll"><table>' + head + "".join(rows) + "</table></div>"
+def weekday(d):
+    return WEEK[(d if isinstance(d, dt.date) else dt.date.fromisoformat(d)).weekday()]
 
 
 def stat(k, v, extra=""):
     return f'<div class="stat"><div class="k">{k}</div><div class="v">{v}</div>{extra}</div>'
-
-
-def today_card(label, w, today):
-    if not w:
-        return stat(label, NA)
-    day = next((d for d in w["days"] if d["date"] == today), None)
-    c = w.get("current") or {}
-    cur = f'{num(c.get("temperature_2m"))} °C <small>{esc(WMO.get(c.get("weather_code"), ""))}</small>' if c else NA
-    sub = ""
-    if day:
-        sub = f'<div class="k">风 {num(c.get("wind_speed_10m"), 0)} km/h · 今日 {num(day["tmax"])} / {num(day["tmin"])} °C</div>'
-    return stat(f"{label} · 现在", cur, sub)
 
 
 def pct(o, t):
@@ -288,117 +278,167 @@ TYPE_ZH = {"beginner": "初级", "intermediate": "中级", "expert": "高级", "
            "easy-piste": "初级", "medium-piste": "中级", "difficult-piste2": "高级", "skiroute": "野雪路线"}
 
 
-def render(now, wv, wm, snow, status, history, weather_err, snow_err):
-    today = now.date().isoformat()
-    days_left = (TRIP_DATE - now.date()).days
-    countdown = "今天就是滑雪日" if days_left == 0 else f"距 12 月 22 日（周二）滑雪还有 {days_left} 天"
+def day_label(d, today):
+    s = f"{d.month}-{d.day:02d} {weekday(d)}"
+    if d < today:
+        return s + "（已过，模型实况）"
+    if d == today:
+        return s + "（今天）"
+    return s + f"（还有 {(d - today).days} 天）"
 
-    # today weather
-    dv = next((d for d in (wv or {}).get("days", []) if d["date"] == today), None)
-    dm = next((d for d in (wm or {}).get("days", []) if d["date"] == today), None)
-    today_html = '<div class="grid">' + today_card("山谷 约 760 m", wv, today) + today_card("山上 约 1900 m", wm, today)
-    today_html += stat("今日降水（山谷 / 山上）",
-                       f'{num(dv["precip"] if dv else None)} <small>/ {num(dm["precip"] if dm else None)} mm</small>')
-    today_html += stat("今日新雪（山谷 / 山上）",
-                       f'{num(dv["snow"] if dv else None)} <small>/ {num(dm["snow"] if dm else None)} cm</small>',
-                       '<div class="k">模型估算</div>')
-    today_html += "</div>"
-    wread = (wm or wv or {}).get("read", NA)
-    wsrc = f"来源：Open-Meteo 预报接口（{LAT} N, {LON} E），读取于 {wread}。" if (wv or wm) else f"Open-Meteo 未获取（{esc(weather_err)}）。"
-    if wm and wm.get("stale"):
-        wsrc = f"本次读取 Open-Meteo 失败（{esc(wm['stale'])}），下面是 {wread} 读到的数据，“今天”一行可能不是今天。" + wsrc
 
-    # snow
+def trip_card(wv, wm, today):
+    """Highlight card for 22 Dec."""
+    key = TRIP_DATE.isoformat()
+    v = (wv or {}).get("days", {}).get(key)
+    m = (wm or {}).get("days", {}).get(key)
+    if not v and not m:
+        return f'<section class="trip"><h2>12 月 22 日（周二）滑雪日预报</h2><div class="v">{NA}</div></section>'
+    def g(x, k):
+        return x.get(k) if x else None
+    code = g(m, "code") if g(m, "code") is not None else g(v, "code")
+    grid = '<div class="grid">'
+    grid += stat("天气（山上）", esc(WMO.get(code, NA)),
+                 f'<div class="k">降水概率 {num(g(m, "pprob"), 0, "%")}</div>')
+    grid += stat("山上 约 1900 m", f'{num(g(m, "tmax"))} <small>/ {num(g(m, "tmin"))} °C</small>')
+    grid += stat("山谷 约 760 m", f'{num(g(v, "tmax"))} <small>/ {num(g(v, "tmin"))} °C</small>')
+    grid += stat("当天降雪（山上 / 山谷）", f'{num(g(m, "snow"))} <small>/ {num(g(v, "snow"))} cm</small>')
+    grid += stat("当天降水（山上 / 山谷）", f'{num(g(m, "precip"))} <small>/ {num(g(v, "precip"))} mm</small>')
+    grid += stat("冻结高度（白天平均）", f'{num(g(m, "freeze"), 0)} <small>m</small>' if g(m, "freeze") is not None else NA,
+                 '<div class="k">低于约 1900 m 时山上偏冷、下雪</div>')
+    grid += stat("山上风速 / 阵风", f'{num(g(m, "wind"), 0)} <small>/ {num(g(m, "gust"), 0)} km/h</small>')
+    grid += stat("预计自然雪深（山上 / 山谷）", f'{cm_from_m(g(m, "depth"))} <small>/ {cm_from_m(g(v, "depth"))} cm</small>',
+                 '<div class="k">模型估算，不是雪道雪深</div>')
+    grid += "</div>"
+    lead = (TRIP_DATE - today).days
+    warn = "这是今天当天的短期预报。" if lead <= 0 else f"距今 {lead} 天的预报，越远越不准，7 天以上只看趋势。"
+    return (f'<section class="trip"><h2>12 月 22 日（周二）滑雪日预报</h2>{grid}'
+            f'<div class="src">{warn}</div></section>')
+
+
+def forecast_table(w, today):
+    if not w:
+        return NA
+    rows = []
+    for d in TARGET_DAYS:
+        x = w["days"].get(d.isoformat())
+        cls = "trip-row" if d == TRIP_DATE else ""
+        if not x:
+            rows.append(f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td>' + f"<td>{NA}</td>" * 7 + "</tr>")
+            continue
+        rows.append(
+            f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td><td>{esc(WMO.get(x["code"], NA))}</td>'
+            f'<td>{num(x["tmax"])} / {num(x["tmin"])}</td><td>{num(x["precip"])}'
+            f'{"" if x["pprob"] is None else " <small>(" + num(x["pprob"], 0) + "%)</small>"}</td>'
+            f'<td>{num(x["snow"])}</td><td>{num(x["freeze"], 0)}</td>'
+            f'<td>{num(x["wind"], 0)} / {num(x["gust"], 0)}</td><td>{cm_from_m(x["depth"])}</td></tr>'
+        )
+    head = ("<tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm（概率）</th><th>降雪 cm</th>"
+            "<th>冻结高度 m</th><th>风/阵风 km/h</th><th>雪深 cm*</th></tr>")
+    return '<div class="scroll"><table>' + head + "".join(rows) + "</table></div>"
+
+
+def past_strip(wm, today):
+    if not wm:
+        return NA
+    parts = []
+    for n in (3, 2, 1):
+        d = today - dt.timedelta(days=n)
+        x = wm["days"].get(d.isoformat())
+        if x:
+            parts.append(f'{d.month}-{d.day:02d} {esc(WMO.get(x["code"], ""))} {num(x["tmax"])}/{num(x["tmin"])} °C，雪 {num(x["snow"])} cm')
+    return " · ".join(parts) if parts else NA
+
+
+def change_table(fhist):
+    """How the 22 Dec forecast (mountain) changed run by run, plus 19–22 total snowfall."""
+    key = TRIP_DATE.isoformat()
+    rows = []
+    for run in sorted(fhist, reverse=True)[:10]:
+        snap = fhist[run]
+        m = (snap.get("mountain") or {}).get(key) or {}
+        v = (snap.get("valley") or {}).get(key) or {}
+        tot = [((snap.get("mountain") or {}).get(d.isoformat()) or {}).get("snow") for d in TARGET_DAYS]
+        total = NA if any(t is None for t in tot) else num(sum(tot))
+        rows.append(
+            f'<tr><td>{esc(run[5:])}</td><td>{esc(WMO.get(m.get("code"), NA))}</td>'
+            f'<td>{num(m.get("tmax"))} / {num(m.get("tmin"))}</td><td>{num(m.get("snow"))}</td>'
+            f'<td>{num(v.get("precip"))}</td><td>{num(m.get("freeze"), 0)}</td><td>{total}</td></tr>'
+        )
+    head = ("<tr><th>哪天的预报</th><th>22 日天气</th><th>22 日山上 °C</th><th>22 日山上降雪 cm</th>"
+            "<th>22 日山谷降水 mm</th><th>22 日冻结高度 m</th><th>19–22 日山上降雪合计 cm</th></tr>")
+    return '<div class="scroll"><table>' + head + "".join(rows) + "</table></div>"
+
+
+def current_block(snow, status, today):
     def cm(k):
         v = snow.get(k)
         return f"{esc(v)} cm" if v is not None else NA
-
     q = snow.get("quality")
     qhtml = NA if not q else f'{esc(QUALITY.get(q.lower(), q))} <small>{esc(q)}</small>'
-    tm, tv = snow.get("temp_mtn"), snow.get("temp_valley")
-    temp = NA if tm is None and tv is None else f'{esc(tm) if tm is not None else NA} <small>/ {esc(tv) if tv is not None else NA} °C</small>'
     av = status.get("avalanche")
-    avh = stat("雪崩危险等级", f"{esc(av)} <small>/ 5</small>" if av else NA,
-               f'<div class="k"><span class="tag t-warn">{esc(AVALANCHE.get(av, ""))}</span></div>' if av in AVALANCHE else "")
-    new_snow = snow.get("new_snow")
-    snow_html = '<div class="grid">'
-    snow_html += stat("雪道雪深 · 山上", cm("slope_mtn"))
-    snow_html += stat("雪道雪深 · 山谷", cm("slope_valley"))
-    snow_html += stat("自然雪深 · 山上", cm("nature_mtn"))
-    snow_html += stat("镇上雪深", cm("town"))
-    snow_html += stat("雪道状况", qhtml)
-    snow_html += stat("最近降雪", esc(snow["last_snowfall"]) if snow.get("last_snowfall") else NA)
-    snow_html += stat("气温 山上 / 山谷", temp)
-    snow_html += avh
-    snow_html += stat("今日新雪（官网）", f"{esc(new_snow)} cm" if new_snow else NA,
-                      "" if new_snow else '<div class="k">官网未单列</div>')
-    snow_html += "</div>"
-    if snow:
-        pd = f"页面日期 {esc(snow['page_date'])}，" if snow.get("page_date") else ""
-        snow_src = f"来源：kitzski.at 雪况页（KitzSki snow report），{pd}读取于 {esc(snow.get('read', NA))}。雪崩等级来自 kitzski.at 实时数据接口。"
-    else:
-        snow_src = f"kitzski.at 雪况页未获取（{esc(snow_err)}）。"
-
-    # lifts and pistes
     lc = status.get("lift_count") or {}
     pc = status.get("piste_count") or {}
     lo = status.get("lifts_open", lc.get("open"))
     lt = status.get("lifts_total", lc.get("total"))
     po = status.get("pistes_open", pc.get("open"))
     ptot = status.get("pistes_total", pc.get("total"))
+    km_open, km_total = pc.get("lengthOpen"), pc.get("length")
+    km = NA if not km_open else (f'{float(km_open) / 1000:.1f} <small>/ {float(km_total) / 1000:.1f} km</small>'
+                                 if km_total else f"{float(km_open) / 1000:.1f} km")
+    g = '<div class="grid small">'
+    g += stat("雪道雪深 山上 / 山谷", f'{cm("slope_mtn")} <small>/ {cm("slope_valley")}</small>')
+    g += stat("自然雪深 山上", cm("nature_mtn"))
+    g += stat("雪道状况", qhtml)
+    g += stat("最近降雪", esc(snow["last_snowfall"]) if snow.get("last_snowfall") else NA)
+    g += stat("缆车开放", NA if lo is None else f"{esc(lo)} <small>/ {esc(lt)}</small>",
+              f'<div class="bar"><span style="width:{pct(lo, lt):.1f}%"></span></div>' if lo is not None else "")
+    g += stat("雪道开放（条）", NA if po is None else f"{esc(po)} <small>/ {esc(ptot)}</small>",
+              f'<div class="bar"><span style="width:{pct(po, ptot):.1f}%"></span></div>' if po is not None else "")
+    g += stat("开放雪道长度", km)
+    g += stat("雪崩等级", f"{esc(av)} <small>/ 5 {esc(AVALANCHE.get(av, ''))}</small>" if av else NA)
+    g += "</div>"
     by = status.get("piste_by_type") or {}
-    by_txt = " · ".join(f"{TYPE_ZH.get(t, t)} {o}/{a}" for t, (o, a) in by.items())
-    km_open = pc.get("lengthOpen")
-    km_total = pc.get("length")
-    km = NA if not km_open else f'{float(km_open) / 1000:.1f} <small>/ {float(km_total) / 1000:.1f} km</small>' if km_total else f"{float(km_open) / 1000:.1f} km"
-    lift_html = '<div class="grid">'
-    lift_html += stat("缆车 / 拖牵 开放", NA if lo is None else f"{esc(lo)} <small>/ {esc(lt)}</small>",
-                      f'<div class="bar"><span style="width:{pct(lo, lt):.1f}%"></span></div>' if lo is not None else "")
-    lift_html += stat("雪道 开放（条）", NA if po is None else f"{esc(po)} <small>/ {esc(ptot)}</small>",
-                      (f'<div class="bar"><span style="width:{pct(po, ptot):.1f}%"></span></div>' if po is not None else "")
-                      + (f'<div class="k">{esc(by_txt)}</div>' if by_txt else ""))
-    lift_html += stat("开放雪道长度", km)
-    lift_html += "</div>"
+    if by:
+        g += '<div class="note">雪道分难度开放：' + esc(" · ".join(f"{TYPE_ZH.get(t, t)} {o}/{a}" for t, (o, a) in by.items())) + "</div>"
     closed = status.get("lifts_closed")
     if closed:
-        items = " · ".join(esc(c["name"]) + (f' <span class="k">({esc(c["from"][5:])} 起)</span>' if c["from"] and c["from"] > today else "") for c in closed)
-        lift_html += f'<h3>还关着的缆车（官网列表）</h3><div style="font-size:14px">{items}</div>'
-    if lo is not None or po is not None:
-        lift_src = (f"来源：kitzski.at 缆车与雪道状态（官网状态页背后的数据接口），读取于 {esc(status.get('read', NA))}。"
-                    "开放数和总数取官网实时汇总；分难度和公里数取官网设施列表，两者偶尔差一条。")
-    else:
-        lift_src = "kitzski.at 缆车与雪道状态未获取。"
+        upcoming = [c for c in closed if c["from"] and c["from"] > today]
+        if upcoming:
+            g += ('<div class="note">还没开季的缆车：' + " · ".join(
+                esc(c["name"]) + f' ({esc(c["from"][5:])} 起)' for c in upcoming) + "</div>")
+    return g
 
-    # history
-    hist_rows = []
-    for h in sorted(history, key=lambda x: x["date"], reverse=True)[:14]:
-        def g(k):
-            v = h.get(k)
-            return NA if v is None else esc(v)
-        hist_rows.append(
-            f'<tr><td>{esc(h["date"][5:])}</td><td>{g("slope_mtn")}</td><td>{g("slope_valley")}</td>'
-            f'<td>{g("lifts_open")}/{g("lifts_total")}</td><td>{g("pistes_open")}/{g("pistes_total")}</td>'
-            f'<td>{g("snow_mtn_model")}</td><td>{g("avalanche")}</td></tr>'
-        )
-    hist_html = ('<div class="scroll"><table><tr><th>日期</th><th>山上雪道 cm</th><th>山谷雪道 cm</th>'
-                 '<th>缆车开放</th><th>雪道开放</th><th>山上新雪 cm*</th><th>雪崩等级</th></tr>'
-                 + "".join(hist_rows) + "</table></div>")
+
+def render(now, wv, wm, snow, status, fhist, weather_err, snow_err):
+    today = now.date()
+    days_left = (TRIP_DATE - today).days
+    countdown = "今天就是滑雪日" if days_left == 0 else f"距 12 月 22 日（周二）滑雪还有 {days_left} 天"
+    wread = (wm or wv or {}).get("read", NA)
+    if wv or wm:
+        wsrc = f"来源：Open-Meteo 预报接口（{LAT} N, {LON} E，最佳模型组合），预报读取于 {wread}。"
+        if (wm or {}).get("stale"):
+            wsrc = f"本次读取 Open-Meteo 失败（{esc(wm['stale'])}），显示的是 {wread} 读到的预报。" + wsrc
+    else:
+        wsrc = f"Open-Meteo 未获取（{esc(weather_err)}）。"
+    if snow or status.get("lifts_open") is not None:
+        csrc = (f"来源：kitzski.at 雪况页和缆车/雪道状态（官网数据接口），读取于 {esc(status.get('read', NA))}。"
+                "这些是当下状态，没有预报。")
+    else:
+        csrc = f"kitzski.at 未获取（{esc(snow_err)}）。"
 
     tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     return (tpl
             .replace("{{UPDATED}}", esc(now.strftime("%Y-%m-%d %H:%M")))
             .replace("{{COUNTDOWN}}", esc(countdown))
-            .replace("{{TODAY_TITLE}}", esc(f"今天天气 · {now.month} 月 {now.day} 日（{WEEK[now.weekday()]}）"))
-            .replace("{{TODAY}}", today_html)
-            .replace("{{WEATHER_SRC_TODAY}}", wsrc)
-            .replace("{{MTN_TABLE}}", weather_table(wm["days"], today) if wm else NA)
-            .replace("{{VALLEY_TABLE}}", weather_table(wv["days"], today) if wv else NA)
+            .replace("{{TRIP}}", trip_card(wv, wm, today))
+            .replace("{{MTN_TABLE}}", forecast_table(wm, today))
+            .replace("{{VALLEY_TABLE}}", forecast_table(wv, today))
             .replace("{{WEATHER_SRC}}", wsrc)
-            .replace("{{SNOW}}", snow_html)
-            .replace("{{SNOW_SRC}}", snow_src)
-            .replace("{{LIFTS}}", lift_html)
-            .replace("{{LIFT_SRC}}", lift_src)
-            .replace("{{HISTORY}}", hist_html))
+            .replace("{{CHANGES}}", change_table(fhist) if fhist else NA)
+            .replace("{{PAST}}", past_strip(wm, today))
+            .replace("{{CURRENT}}", current_block(snow, status, today.isoformat()))
+            .replace("{{CURRENT_SRC}}", csrc))
 
 
 def main():
@@ -409,8 +449,10 @@ def main():
     errs = []
     wv = wm = None
     weather_err = snow_err = ""
+    fresh = False
     try:
-        wv, wm = get_weather_both()
+        wv, wm = get_weather_both(now.date())
+        fresh = True
         with open(WEATHER_CACHE, "w", encoding="utf-8") as f:
             json.dump({"valley": wv, "mountain": wm}, f, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001
@@ -419,15 +461,13 @@ def main():
         if os.path.exists(WEATHER_CACHE):
             with open(WEATHER_CACHE, encoding="utf-8") as f:
                 cache = json.load(f)
-            # only reuse a read from today or yesterday, and say so on the page
-            if cache.get("mountain", {}).get("read", "")[:10] >= (now.date() - dt.timedelta(days=1)).isoformat():
-                wv, wm = cache["valley"], cache["mountain"]
+            m = cache.get("mountain") or {}
+            if isinstance(m.get("days"), dict) and m.get("read", "")[:10] >= (now.date() - dt.timedelta(days=1)).isoformat():
+                wv, wm = cache["valley"], m
                 wv["stale"] = wm["stale"] = weather_err
     try:
         snow = get_snow_report()
-        if snow:
-            snow["read"] = stamp()
-        else:
+        if not snow:
             snow_err = "页面结构变了，没找到字段"
     except Exception as e:  # noqa: BLE001
         snow, snow_err = {}, str(e)[:120]
@@ -435,41 +475,27 @@ def main():
     status = get_status()
     errs += status.get("errors", [])
 
-    history = []
-    if os.path.exists(HISTORY):
-        with open(HISTORY, encoding="utf-8") as f:
-            history = json.load(f)
-    today = now.date().isoformat()
-    dm = next((d for d in (wm or {}).get("days", []) if d["date"] == today), None)
-    lc = status.get("lift_count") or {}
-    pc = status.get("piste_count") or {}
-    entry = {
-        "date": today,
-        "slope_mtn": snow.get("slope_mtn"),
-        "slope_valley": snow.get("slope_valley"),
-        "nature_mtn": snow.get("nature_mtn"),
-        "lifts_open": status.get("lifts_open", lc.get("open")),
-        "lifts_total": status.get("lifts_total", lc.get("total")),
-        "pistes_open": status.get("pistes_open", pc.get("open")),
-        "pistes_total": status.get("pistes_total", pc.get("total")),
-        "snow_mtn_model": None if not dm or dm["snow"] is None else round(dm["snow"], 1),
-        "avalanche": status.get("avalanche"),
-    }
-    old = next((h for h in history if h["date"] == today), None)
-    if old:
-        # keep earlier values where today's read failed
-        for k, v in entry.items():
-            if v is not None:
-                old[k] = v
-    else:
-        history.append(entry)
+    # forecast history: one snapshot per day (latest run of the day wins)
+    fhist = {}
+    if os.path.exists(FORECAST_HISTORY):
+        with open(FORECAST_HISTORY, encoding="utf-8") as f:
+            fhist = json.load(f)
+    if fresh:
+        keep = ("code", "tmax", "tmin", "precip", "snow", "freeze", "depth")
+        fhist[now.date().isoformat()] = {
+            "read": wm["read"],
+            "mountain": {d.isoformat(): {k: wm["days"].get(d.isoformat(), {}).get(k) for k in keep}
+                         for d in TARGET_DAYS if d.isoformat() in wm["days"]},
+            "valley": {d.isoformat(): {k: wv["days"].get(d.isoformat(), {}).get(k) for k in keep}
+                       for d in TARGET_DAYS if d.isoformat() in wv["days"]},
+        }
+        with open(FORECAST_HISTORY, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(fhist.items())), f, ensure_ascii=False, indent=1)
+            f.write("\n")
 
-    page = render(now, wv, wm, snow, status, history, weather_err, snow_err)
+    page = render(now, wv, wm, snow, status, fhist, weather_err, snow_err)
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(page)
-    with open(HISTORY, "w", encoding="utf-8") as f:
-        json.dump(sorted(history, key=lambda x: x["date"]), f, ensure_ascii=False, indent=1)
-        f.write("\n")
     for e in errs:
         print("WARN", e)
     print("written", OUT_HTML)
