@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>华为杭州研究所 10 公里内房价地图</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#e2e8f0;--accent:#1f6fd1}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Segoe UI,Roboto,sans-serif;display:flex}
+  #panel{width:370px;flex:none;height:100%;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:16px 14px 28px}
+  #map{flex:1;height:100%}
+  h1{font-size:18px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:12.5px}
+  .summary{margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(31,111,209,.07);font-size:13px}
+  .summary b{font-size:14px}
+  .ctrl{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 6px;font-size:13px}
+  .ctrl label{cursor:pointer;white-space:nowrap}
+  select{font:inherit;font-size:13px;padding:2px 4px;border-radius:6px;border:1px solid var(--line)}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin:6px 0 10px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;cursor:pointer;transition:background .15s}
+  .item:hover,.item.on{background:rgba(31,111,209,.07);border-color:rgba(31,111,209,.4)}
+  .item .n{font-weight:600}
+  .item .m{color:var(--muted);font-size:12px}
+  .item .p{font-size:13px;margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:5px;margin-left:4px;vertical-align:1px}
+  .t-new{background:#ede4ff;color:#5b2fb3}
+  .t-old{background:#e6f0ff;color:#1f5fb8}
+  .t-approx{background:#fff1d6;color:#9a5b00}
+  .t-no{background:#f1f3f5;color:#6b7785}
+  h2{font-size:14px;margin:18px 0 6px}
+  .notes{font-size:12px;color:var(--muted)}
+  .notes li{margin:3px 0}
+  .notes a{color:var(--accent);word-break:break-all}
+  .leaflet-popup-content{font-size:13px;line-height:1.5;margin:10px 12px}
+  .pop-t{font-weight:700;font-size:14px}
+  .pop-r{margin-top:3px}
+  .pop-m{color:#5d6b7c;font-size:12px;margin-top:4px}
+  .board-lbl{background:rgba(255,255,255,.88);border:1px solid #c9d3df;border-radius:6px;padding:1px 6px;font-size:11.5px;white-space:nowrap;color:#33414f;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .hw{font-size:22px;line-height:22px;text-align:center;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+  @media (max-width:760px){
+    body{flex-direction:column-reverse}
+    #map{flex:none;height:58vh}
+    #panel{width:100%;height:auto;flex:1;border-right:none;border-top:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>华为杭州研究所 10 公里内房价地图</h1>
+  <div class="sub">滨江区 + 萧山区 · 只看买房 · 数据整理于 2026-12-14 · 1 欧元 ≈ 7.22 元</div>
+  <div class="summary">
+    <div>滨江老小区（长河、西兴）60–90 平二手：<b>约 160–290 万元</b>（约 22–40 万欧元）</div>
+    <div>萧山北干、宁围、城厢一带 60–90 平二手：<b>约 110–220 万元</b>（约 15–30 万欧元）</div>
+    <div>附近新房多在 105 平以上，100 平左右：<b>约 350–450 万元</b>（约 48–62 万欧元）</div>
+  </div>
+  <div class="ctrl">
+    <label><input type="checkbox" id="fOld" checked> 二手房</label>
+    <label><input type="checkbox" id="fNew" checked> 新房</label>
+    <label><input type="checkbox" id="fFit"> 只看有 60–90 平户型</label>
+    <label><input type="checkbox" id="fBoard" checked> 板块均价</label>
+    <label><input type="checkbox" id="fRing" checked> 5/10 公里圈</label>
+  </div>
+  <div class="ctrl">
+    <label>排序 <select id="sort"><option value="d">按距离</option><option value="p">按单价</option><option value="t">按 60–90 平总价</option></select></label>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:#2e9d5b"></i>&lt;2.5 万/㎡</span>
+    <span><i class="dot" style="background:#d9a400"></i>2.5–3.5 万</span>
+    <span><i class="dot" style="background:#e8711a"></i>3.5–4.5 万</span>
+    <span><i class="dot" style="background:#c8322b"></i>&gt;4.5 万</span>
+    <span>虚线圈 = 大致位置</span>
+  </div>
+  <div id="list"></div>
+
+  <h2>说明</h2>
+  <ul class="notes">
+    <li>距离是到华为杭州研究所（滨江区江虹路 410 号）的直线距离，按 OpenStreetMap 坐标计算。</li>
+    <li>二手房单价大多是房天下 2026 年 12 月的挂牌均价，实际成交一般更低，比如山水时代的成交单价比挂牌低约 25%。</li>
+    <li>“60–90 平总价”是挂牌均价 × 面积的估算；有真实挂牌或成交记录的写在备注里。</li>
+    <li>区均价对照：滨江 35,885（房天下）/ 37,919（安居客），萧山 24,115（房天下）/ 25,753（安居客），都是 12 月挂牌均价，元/㎡。</li>
+    <li>新房两处和时代湘湖、融信萧山公馆在地图上找不到准确位置，标的是板块大致位置，或只列在表里。</li>
+    <li>杭州全市二手房 11 月网签均价约 2.27 万/㎡，同比下降约 13%（贝壳研究院）；限购已全面放开。</li>
+    <li>汇率：欧洲央行 2026-12-04 参考价 7.2049，人民币中间价 2026-12-07 为 7.2364，这里取 7.22。</li>
+  </ul>
+  <h2>来源</h2>
+  <ul class="notes">
+    <li><a href="https://fangjia.fang.com/hz/a0154/" target="_blank" rel="noopener">房天下 滨江房价</a></li>
+    <li><a href="https://hangzhou.anjuke.com/market/binjiang/" target="_blank" rel="noopener">安居客 杭州房价（12 月挂牌均价）</a></li>
+    <li><a href="https://hznews.hangzhou.com.cn/jingji/content/2026-08/27/content_9291250_9.htm" target="_blank" rel="noopener">杭州网 2026-08：7 月各小区成交均价</a></li>
+    <li><a href="https://hznews.hangzhou.com.cn/jingji/content/2026-12/04/content_9380866_0.htm" target="_blank" rel="noopener">杭州网 2026-12-04：11 月二手房网签均价</a></li>
+    <li><a href="https://news.qq.com/rain/a/20260830A0899R00" target="_blank" rel="noopener">腾讯新闻 2026-08-30：浦沿新房</a></li>
+    <li><a href="https://hznews.hangzhou.com.cn/jingji/content/2026-10/29/content_9358890.htm" target="_blank" rel="noopener">杭州网 2026-10-29：市北新房和土拍</a></li>
+    <li>地图数据 © OpenStreetMap 贡献者</li>
+  </ul>
+</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const RATE = 7.22;
+const HW = [30.18652, 120.20066];
+const FANG = id => 'https://fangjia.fang.com/hz/process/' + id + '.htm';
+
+// t: old=二手 new=新房; p: 元/㎡ (new: [min,max]); tot: [min,max] 万元 for 60–90㎡ (estimate); fit: has 60–90㎡ units; approx: location approximate
+const D = [
+  {n:'滨兴小区西区', d:'滨江', b:'长河', t:'old', ll:[30.1949,120.1944], p:27372, tot:[164,246], fit:true, note:'户型 51–132 平', src:FANG(2010183620)},
+  {n:'江虹小区', d:'滨江', b:'长河', t:'old', ll:[30.1996,120.1963], p:32154, tot:[193,289], fit:true, note:'', src:FANG(2010605678)},
+  {n:'滨康小区', d:'滨江', b:'长河/西兴', t:'old', ll:[30.1831,120.2044], p:31338, tot:[188,282], fit:true, note:'', src:FANG(2010322912)},
+  {n:'春波小区', d:'滨江', b:'长河', t:'old', ll:[30.1937,120.2108], p:30188, tot:[181,272], fit:true, note:'户型 48–84 平，60–90 平的房子多', src:FANG(2010251182)},
+  {n:'东方郡', d:'滨江', b:'西兴', t:'old', ll:[30.2003,120.2098], p:50166, tot:null, fit:true, note:'87 平挂牌 390 万，成交 280 万', src:FANG(2010356262)},
+  {n:'钱江湾花园', d:'滨江', b:'浦沿', t:'old', ll:[30.1803,120.1283], p:31244, tot:null, fit:false, note:'最小户型约 96 平，挂牌 258.88 万', src:FANG(2010064196)},
+  {n:'滨江江滨花园', d:'滨江', b:'浦沿', t:'old', ll:[30.1892,120.1569], p:42530, tot:null, fit:false, note:'户型 93–131 平，92.8 平约 395 万', src:FANG(2010064043)},
+  {n:'彩虹城', d:'滨江', b:'浦沿', t:'old', ll:[30.1907,120.1513], p:40058, tot:null, fit:false, note:'户型都在 123 平以上', src:FANG(2010064041)},
+  {n:'山水时代', d:'萧山', b:'钱江世纪城', t:'old', ll:[30.2431,120.2437], p:27140, tot:[163,244], fit:true, note:'成交：70.74 平 124 万、70.57 平 145 万；挂牌：66.62 平 158 万', src:FANG(2010185352)},
+  {n:'奥体华悦城', d:'萧山', b:'钱江世纪城/盈丰', t:'old', ll:[30.2181,120.2691], p:30295, tot:null, fit:false, note:'只看到小户型，42.65 平成交 94 万', src:FANG(2010188388)},
+  {n:'时代奥城', d:'萧山', b:'钱江世纪城', t:'old', ll:[30.2331,120.2424], p:50155, tot:null, fit:null, note:'7 月成交均价（杭州网，贝壳数据）', src:'https://hznews.hangzhou.com.cn/jingji/content/2026-08/27/content_9291250_9.htm'},
+  {n:'滨江星翠澜庭', d:'萧山', b:'钱江世纪城', t:'old', ll:[30.2468,120.2463], p:61056, tot:null, fit:false, note:'户型 107 平以上；7 月成交均价 55,888', src:FANG(2010187290)},
+  {n:'市北公寓', d:'萧山', b:'宁围', t:'old', ll:[30.1954,120.2687], p:19679, tot:[118,177], fit:true, note:'', src:FANG(2010775380)},
+  {n:'城北新村', d:'萧山', b:'北干', t:'old', ll:[30.1768,120.2530], p:23959, tot:[136,216], fit:true, note:'挂牌：56.84 平 110 万', src:FANG(2010250384)},
+  {n:'通达小区', d:'萧山', b:'城厢', t:'old', ll:[30.1628,120.2841], p:18314, tot:[110,165], fit:true, note:'有 66–68 平成交，没写价格', src:FANG(2010250866)},
+  {n:'时代湘湖', d:'萧山', b:'闻堰', t:'old', ll:[30.1255,120.1792], approx:true, p:20941, tot:[126,188], fit:null, note:'只看到 42–44 平成交；地图上是闻堰板块大致位置', src:FANG(2010184022)},
+  {n:'融信萧山公馆', d:'萧山', b:'北干', t:'old', ll:[30.1840,120.2726], approx:true, p:43118, tot:null, fit:false, note:'户型 137–199 平；地图上是北干板块大致位置', src:FANG(2010182804)},
+  {n:'观序尚府（新房）', d:'滨江', b:'浦沿', t:'new', ll:[30.1672,120.1571], approx:true, p:[35300,40700], tot:null, fit:false, note:'109–159 平，总价约 400–660 万（2026-08）；地图上是浦沿板块大致位置', src:'https://news.qq.com/rain/a/20260830A0899R00'},
+  {n:'滨江鸣奥府（新房）', d:'萧山', b:'市北', t:'new', ll:[30.2050,120.2620], approx:true, p:[40700,42200], tot:null, fit:false, note:'市北新盘；附近新地块楼面价 3.08–3.62 万（2026-10）；地图上是市北大致位置', src:'https://hznews.hangzhou.com.cn/jingji/content/2026-10/29/content_9358890.htm'}
+];
+
+const BOARDS = [
+  {n:'长河', ll:[30.1801,120.1852], p:30194},
+  {n:'浦沿', ll:[30.1672,120.1571], p:34539},
+  {n:'西兴', ll:[30.1897,120.2282], p:36873},
+  {n:'钱江世纪城', ll:[30.2426,120.2387], p:35849},
+  {n:'闻堰', ll:[30.1255,120.1792], p:31134},
+  {n:'北干', ll:[30.1840,120.2726], p:27055},
+  {n:'城厢', ll:[30.1630,120.2696], p:18947}
+];
+
+function km(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+const mid = p => Array.isArray(p) ? (p[0]+p[1])/2 : p;
+function color(p){p=mid(p);return p<25000?'#2e9d5b':p<35000?'#d9a400':p<45000?'#e8711a':'#c8322b';}
+const fmtW = v => (v/10000).toFixed(2).replace(/\.?0+$/,'');
+function priceTxt(p){
+  if(Array.isArray(p)) return fmtW(p[0])+'–'+fmtW(p[1])+' 万元/㎡（约 '+Math.round(p[0]/RATE).toLocaleString()+'–'+Math.round(p[1]/RATE).toLocaleString()+' 欧元/㎡）';
+  return p.toLocaleString()+' 元/㎡（约 '+Math.round(p/RATE).toLocaleString()+' 欧元/㎡）';
+}
+function totTxt(t){return t[0]+'–'+t[1]+' 万元（约 '+(t[0]/RATE).toFixed(1)+'–'+(t[1]/RATE).toFixed(1)+' 万欧元）';}
+D.forEach(x=>x.km=km(HW,x.ll));
+
+const map = L.map('map',{zoomControl:true}).setView([30.195,120.215],12);
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 贡献者'}).addTo(map);
+const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap 贡献者 © CARTO'});
+L.control.layers({'OpenStreetMap（中文地名）':osm,'CARTO 浅色':carto},null,{position:'topright'}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+
+const rings = L.layerGroup([
+  L.circle(HW,{radius:10000,color:'#1f6fd1',weight:2,fill:true,fillOpacity:.03,dashArray:null,interactive:false}),
+  L.circle(HW,{radius:5000,color:'#1f6fd1',weight:1.5,fill:false,dashArray:'6 6',interactive:false})
+]).addTo(map);
+L.marker(HW,{icon:L.divIcon({className:'hw',html:'★',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000})
+  .bindPopup('<div class="pop-t">华为杭州研究所</div><div class="pop-m">滨江区江虹路 410 号（长河）<br>实线圈 10 公里，虚线圈 5 公里</div>').addTo(map);
+
+const boards = L.layerGroup(BOARDS.map(b=>L.marker(b.ll,{icon:L.divIcon({className:'',html:'<span class="board-lbl">'+b.n+' 均价 '+(b.p/10000).toFixed(2)+' 万</span>',iconSize:null,iconAnchor:[40,-8]}),interactive:false}))).addTo(map);
+
+function popup(x){
+  let h='<div class="pop-t">'+x.n+'</div><div class="pop-m">'+x.d+' · '+x.b+' · 距研究所约 '+x.km.toFixed(1)+' 公里'+(x.approx?'（位置为大致位置）':'')+'</div>';
+  h+='<div class="pop-r">'+(x.t==='new'?'新房单价：':'挂牌均价：')+priceTxt(x.p)+'</div>';
+  if(x.tot) h+='<div class="pop-r">60–90 平估算总价：'+totTxt(x.tot)+'</div>';
+  if(x.note) h+='<div class="pop-m">'+x.note+'</div>';
+  h+='<div class="pop-m"><a href="'+x.src+'" target="_blank" rel="noopener">来源</a></div>';
+  return h;
+}
+D.forEach(x=>{
+  x.mk=L.circleMarker(x.ll,{radius:x.t==='new'?10:8,color:x.t==='new'?'#5b2fb3':'#222',weight:x.t==='new'?3:1.2,dashArray:x.approx?'3 3':null,fillColor:color(x.p),fillOpacity:.88}).bindPopup(popup(x));
+  x.mk.bindTooltip(x.n+' · '+fmtW(mid(x.p))+' 万/㎡',{direction:'top',offset:[0,-6]});
+});
+
+const els={old:document.getElementById('fOld'),nw:document.getElementById('fNew'),fit:document.getElementById('fFit'),board:document.getElementById('fBoard'),ring:document.getElementById('fRing'),sort:document.getElementById('sort'),list:document.getElementById('list')};
+function render(){
+  const s=els.sort.value;
+  const vis=D.filter(x=>(x.t==='old'?els.old.checked:els.nw.checked)&&(!els.fit.checked||x.fit===true));
+  D.forEach(x=>{vis.includes(x)?x.mk.addTo(map):map.removeLayer(x.mk);});
+  vis.sort((a,b)=>s==='d'?a.km-b.km:s==='p'?mid(a.p)-mid(b.p):((a.tot?a.tot[0]:1e9)-(b.tot?b.tot[0]:1e9)));
+  els.list.innerHTML='';
+  vis.forEach(x=>{
+    const el=document.createElement('div');el.className='item';
+    el.innerHTML='<div class="n"><i class="dot" style="background:'+color(x.p)+'"></i>'+x.n+
+      '<span class="tag '+(x.t==='new'?'t-new">新房':'t-old">二手')+'</span>'+(x.approx?'<span class="tag t-approx">大致位置</span>':'')+(x.fit===false?'<span class="tag t-no">无 60–90 平</span>':'')+'</div>'+
+      '<div class="m">'+x.d+' · '+x.b+' · 约 '+x.km.toFixed(1)+' 公里</div>'+
+      '<div class="p">'+(Array.isArray(x.p)?fmtW(x.p[0])+'–'+fmtW(x.p[1])+' 万/㎡':x.p.toLocaleString()+' 元/㎡')+(x.tot?' · 60–90 平约 '+x.tot[0]+'–'+x.tot[1]+' 万':'')+'</div>';
+    el.onclick=()=>{document.querySelectorAll('.item.on').forEach(e=>e.classList.remove('on'));el.classList.add('on');map.flyTo(x.ll,14,{duration:.6});setTimeout(()=>x.mk.openPopup(),650);};
+    els.list.appendChild(el);
+  });
+  els.board.checked?boards.addTo(map):map.removeLayer(boards);
+  els.ring.checked?rings.addTo(map):map.removeLayer(rings);
+}
+['old','nw','fit','board','ring','sort'].forEach(k=>els[k].addEventListener('change',render));
+render();
+</script>
+</body>
+</html>
