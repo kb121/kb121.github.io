@@ -287,6 +287,68 @@ def day_label(d, today):
     return s + f"（还有 {(d - today).days} 天）"
 
 
+RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82}
+
+
+def rate_day(x, prev):
+    """Ski rating 1–5 for one day from the mountain (~1900 m) forecast. Returns (stars, reasons)."""
+    if not x:
+        return None, []
+    score, why = 3.0, []
+    fresh = (x.get("snow") or 0) + ((prev or {}).get("snow") or 0)
+    if fresh >= 20:
+        score += 1.5; why.append(f"前一天+当天新雪 {fresh:.0f} cm")
+    elif fresh >= 8:
+        score += 1; why.append(f"前一天+当天新雪 {fresh:.0f} cm")
+    elif fresh >= 3:
+        score += 0.5; why.append(f"少量新雪 {fresh:.0f} cm")
+    code = x.get("code")
+    if code in (0, 1):
+        score += 1; why.append("晴")
+    elif code == 2:
+        score += 0.5; why.append("少云")
+    elif code in (45, 48):
+        score -= 1; why.append("有雾，能见度差")
+    elif code in (75, 86):
+        score -= 1; why.append("大雪，能见度差")
+    elif code in (73, 85):
+        score -= 0.5; why.append("下雪，能见度一般")
+    elif code in RAIN_CODES:
+        score -= 1.5; why.append("山上下雨")
+    elif code is not None and code >= 95:
+        score -= 2; why.append("雷暴")
+    gust = x.get("gust")
+    if gust is not None:
+        if gust >= 70:
+            score -= 2; why.append(f"阵风 {gust:.0f} km/h，缆车可能停")
+        elif gust >= 50:
+            score -= 1; why.append(f"阵风 {gust:.0f} km/h，风大")
+    tmax, tmin = x.get("tmax"), x.get("tmin")
+    if tmax is not None and tmax > 4:
+        score -= 1; why.append(f"偏暖（最高 {tmax:.0f} °C），雪会变软变湿")
+    elif tmax is not None and tmax > 1:
+        score -= 0.5; why.append(f"最高 {tmax:.0f} °C，下午雪会软")
+    if tmin is not None and tmin < -15:
+        score -= 0.5; why.append(f"很冷（最低 {tmin:.0f} °C）")
+    fz, pr = x.get("freeze"), x.get("precip")
+    if fz is not None and fz > 2000 and (pr or 0) >= 1 and code not in RAIN_CODES:
+        score -= 1; why.append(f"冻结高度约 {fz:.0f} m，可能雨夹雪")
+    score = max(1.0, min(5.0, round(score * 2) / 2))
+    return score, why
+
+
+def stars_html(score, big=False):
+    if score is None:
+        return NA
+    cls = "stars big" if big else "stars"
+    return (f'<span class="{cls}" title="{score:g} / 5"><span class="on" style="width:{score / 5 * 100:.0f}%">★★★★★</span>'
+            f'★★★★★</span> <small>{score:g}</small>')
+
+
+def prev_of(w, d):
+    return w["days"].get((d - dt.timedelta(days=1)).isoformat()) if w else None
+
+
 def trip_card(wv, wm, today):
     """Highlight card for 22 Dec."""
     key = TRIP_DATE.isoformat()
@@ -297,7 +359,10 @@ def trip_card(wv, wm, today):
     def g(x, k):
         return x.get(k) if x else None
     code = g(m, "code") if g(m, "code") is not None else g(v, "code")
-    grid = '<div class="grid">'
+    sc, why = rate_day(m, prev_of(wm, TRIP_DATE))
+    rating = (f'<div class="rating">滑雪推荐 {stars_html(sc, big=True)}'
+              f'<div class="k">{esc("；".join(why) if why else "条件一般，没有明显加分或扣分项")}</div></div>')
+    grid = rating + '<div class="grid">'
     grid += stat("天气（山上）", esc(WMO.get(code, NA)),
                  f'<div class="k">降水概率 {num(g(m, "pprob"), 0, "%")}</div>')
     grid += stat("山上 约 1900 m", f'{num(g(m, "tmax"))} <small>/ {num(g(m, "tmin"))} °C</small>')
@@ -316,26 +381,42 @@ def trip_card(wv, wm, today):
             f'<div class="src">{warn}</div></section>')
 
 
-def forecast_table(w, today):
+def forecast_table(w, today, with_rating=False):
     if not w:
         return NA
     rows = []
     for d in TARGET_DAYS:
         x = w["days"].get(d.isoformat())
         cls = "trip-row" if d == TRIP_DATE else ""
+        rate_td = ""
+        if with_rating:
+            sc, _ = rate_day(x, prev_of(w, d))
+            rate_td = f"<td>{stars_html(sc)}</td>"
         if not x:
-            rows.append(f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td>' + f"<td>{NA}</td>" * 7 + "</tr>")
+            rows.append(f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td>{rate_td}' + f"<td>{NA}</td>" * 7 + "</tr>")
             continue
         rows.append(
-            f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td><td>{esc(WMO.get(x["code"], NA))}</td>'
+            f'<tr class="{cls}"><td>{esc(day_label(d, today))}</td>{rate_td}<td>{esc(WMO.get(x["code"], NA))}</td>'
             f'<td>{num(x["tmax"])} / {num(x["tmin"])}</td><td>{num(x["precip"])}'
             f'{"" if x["pprob"] is None else " <small>(" + num(x["pprob"], 0) + "%)</small>"}</td>'
             f'<td>{num(x["snow"])}</td><td>{num(x["freeze"], 0)}</td>'
             f'<td>{num(x["wind"], 0)} / {num(x["gust"], 0)}</td><td>{cm_from_m(x["depth"])}</td></tr>'
         )
-    head = ("<tr><th>日期</th><th>天气</th><th>最高/最低 °C</th><th>降水 mm（概率）</th><th>降雪 cm</th>"
-            "<th>冻结高度 m</th><th>风/阵风 km/h</th><th>雪深 cm*</th></tr>")
+    head = ("<tr><th>日期</th>" + ("<th>推荐</th>" if with_rating else "") + "<th>天气</th><th>最高/最低 °C</th>"
+            "<th>降水 mm（概率）</th><th>降雪 cm</th><th>冻结高度 m</th><th>风/阵风 km/h</th><th>雪深 cm*</th></tr>")
     return '<div class="scroll"><table>' + head + "".join(rows) + "</table></div>"
+
+
+def rating_list(wm):
+    if not wm:
+        return NA
+    items = []
+    for d in TARGET_DAYS:
+        x = wm["days"].get(d.isoformat())
+        sc, why = rate_day(x, prev_of(wm, d))
+        items.append(f'<li><b>{d.month}-{d.day:02d} {weekday(d)}</b> {stars_html(sc)} '
+                     f'<span class="k">{esc("；".join(why) if why else "条件一般")}</span></li>')
+    return '<ul class="ratings">' + "".join(items) + "</ul>"
 
 
 def past_strip(wm, today):
@@ -360,12 +441,14 @@ def change_table(fhist):
         v = (snap.get("valley") or {}).get(key) or {}
         tot = [((snap.get("mountain") or {}).get(d.isoformat()) or {}).get("snow") for d in TARGET_DAYS]
         total = NA if any(t is None for t in tot) else num(sum(tot))
+        prev = (snap.get("mountain") or {}).get((TRIP_DATE - dt.timedelta(days=1)).isoformat())
+        sc, _ = rate_day(m, prev) if m else (None, [])
         rows.append(
-            f'<tr><td>{esc(run[5:])}</td><td>{esc(WMO.get(m.get("code"), NA))}</td>'
+            f'<tr><td>{esc(run[5:])}</td><td>{stars_html(sc)}</td><td>{esc(WMO.get(m.get("code"), NA))}</td>'
             f'<td>{num(m.get("tmax"))} / {num(m.get("tmin"))}</td><td>{num(m.get("snow"))}</td>'
             f'<td>{num(v.get("precip"))}</td><td>{num(m.get("freeze"), 0)}</td><td>{total}</td></tr>'
         )
-    head = ("<tr><th>哪天的预报</th><th>22 日天气</th><th>22 日山上 °C</th><th>22 日山上降雪 cm</th>"
+    head = ("<tr><th>哪天的预报</th><th>22 日推荐</th><th>22 日天气</th><th>22 日山上 °C</th><th>22 日山上降雪 cm</th>"
             "<th>22 日山谷降水 mm</th><th>22 日冻结高度 m</th><th>19–22 日山上降雪合计 cm</th></tr>")
     return '<div class="scroll"><table>' + head + "".join(rows) + "</table></div>"
 
@@ -432,7 +515,8 @@ def render(now, wv, wm, snow, status, fhist, weather_err, snow_err):
             .replace("{{UPDATED}}", esc(now.strftime("%Y-%m-%d %H:%M")))
             .replace("{{COUNTDOWN}}", esc(countdown))
             .replace("{{TRIP}}", trip_card(wv, wm, today))
-            .replace("{{MTN_TABLE}}", forecast_table(wm, today))
+            .replace("{{MTN_TABLE}}", forecast_table(wm, today, with_rating=True))
+            .replace("{{RATINGS}}", rating_list(wm))
             .replace("{{VALLEY_TABLE}}", forecast_table(wv, today))
             .replace("{{WEATHER_SRC}}", wsrc)
             .replace("{{CHANGES}}", change_table(fhist) if fhist else NA)
@@ -481,7 +565,7 @@ def main():
         with open(FORECAST_HISTORY, encoding="utf-8") as f:
             fhist = json.load(f)
     if fresh:
-        keep = ("code", "tmax", "tmin", "precip", "snow", "freeze", "depth")
+        keep = ("code", "tmax", "tmin", "precip", "snow", "freeze", "depth", "wind", "gust", "pprob")
         fhist[now.date().isoformat()] = {
             "read": wm["read"],
             "mountain": {d.isoformat(): {k: wm["days"].get(d.isoformat(), {}).get(k) for k in keep}

@@ -38,6 +38,14 @@
   tr.trip-row td{font-weight:700;background:rgba(31,111,209,.08)}
   .grid.small .v{font-size:16px}
   .note{margin-top:8px}
+  .stars{position:relative;display:inline-block;color:var(--line);letter-spacing:1px;white-space:nowrap}
+  .stars .on{position:absolute;left:0;top:0;overflow:hidden;color:#f5a623;white-space:nowrap}
+  .stars.big{font-size:24px}
+  .rating{margin-bottom:12px;font-weight:600}
+  .rating .k{font-weight:400}
+  ul.ratings{list-style:none;padding:0;margin:0}
+  ul.ratings li{padding:6px 0;border-bottom:1px solid var(--line)}
+  ul.ratings .k{display:block;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -48,6 +56,12 @@
   <div class="countdown">{{COUNTDOWN}}</div>
 
   {{TRIP}}
+
+  <section>
+    <h2>每天滑雪推荐（19–22 日）</h2>
+    {{RATINGS}}
+    <div class="src">按山上（约 1900 m）预报打分：从 3 星起算，前一天加当天新雪多加分，晴天加分；有雾、大雪看不清、山上下雨、阵风大、偏暖雪软或特别冷扣分；最低 1 星，最高 5 星。只看天气预报，不含排队和缆车开放情况，越远越不准。</div>
+  </section>
 
   <section>
     <h2>12 月 19–22 日预报</h2>

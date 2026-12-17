@@ -2,8 +2,12 @@ name: Update KitzSki page
 
 on:
   schedule:
-    # 07:45 UTC = 08:45 Europe/Berlin in winter (CET). GitHub may start scheduled runs a few minutes late.
+    # 07:45 UTC = 08:45 Europe/Berlin in winter (CET). GitHub often starts scheduled runs late
+    # or skips them, so a few backup times refresh the page again later in the day.
     - cron: "45 7 * * *"
+    - cron: "20 9 * * *"
+    - cron: "5 12 * * *"
+    - cron: "35 16 * * *"
   workflow_dispatch:
 
 permissions:
