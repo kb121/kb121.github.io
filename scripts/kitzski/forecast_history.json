@@ -314,5 +314,108 @@
     "depth": 0.02
    }
   }
+ },
+ "2026-12-17": {
+  "read": "2026-12-17 12:38",
+  "mountain": {
+   "2026-12-19": {
+    "code": 3,
+    "tmax": 3.5,
+    "tmin": -0.8,
+    "precip": 0.0,
+    "snow": 0.0,
+    "freeze": 2240,
+    "depth": 0.15,
+    "wind": 17.2,
+    "gust": 60.5,
+    "pprob": 0
+   },
+   "2026-12-20": {
+    "code": 66,
+    "tmax": 4.6,
+    "tmin": -0.3,
+    "precip": 0.3,
+    "snow": 0.0,
+    "freeze": 2611,
+    "depth": 0.12,
+    "wind": 13.5,
+    "gust": 64.1,
+    "pprob": 27
+   },
+   "2026-12-21": {
+    "code": 77,
+    "tmax": -0.3,
+    "tmin": -3.9,
+    "precip": 11.4,
+    "snow": 7.98,
+    "freeze": 1539,
+    "depth": 0.13,
+    "wind": 5.2,
+    "gust": 31.3,
+    "pprob": 63
+   },
+   "2026-12-22": {
+    "code": 77,
+    "tmax": -3.6,
+    "tmin": -6.2,
+    "precip": 8.25,
+    "snow": 5.35,
+    "freeze": 1346,
+    "depth": 0.1,
+    "wind": 5.4,
+    "gust": 23.4,
+    "pprob": 61
+   }
+  },
+  "valley": {
+   "2026-12-19": {
+    "code": 3,
+    "tmax": 10.0,
+    "tmin": 1.5,
+    "precip": 0.0,
+    "snow": 0.0,
+    "freeze": 2262,
+    "depth": 0.06,
+    "wind": 8.3,
+    "gust": 14.0,
+    "pprob": 0
+   },
+   "2026-12-20": {
+    "code": 45,
+    "tmax": 7.2,
+    "tmin": 1.9,
+    "precip": 0.0,
+    "snow": 0.0,
+    "freeze": 2617,
+    "depth": 0.05,
+    "wind": 6.5,
+    "gust": 14.0,
+    "pprob": 27
+   },
+   "2026-12-21": {
+    "code": 61,
+    "tmax": 2.5,
+    "tmin": 1.5,
+    "precip": 6.8,
+    "snow": 0.0,
+    "freeze": 1340,
+    "depth": 0.05,
+    "wind": 2.2,
+    "gust": 6.1,
+    "pprob": 63
+   },
+   "2026-12-22": {
+    "code": 63,
+    "tmax": 3.4,
+    "tmin": 0.4,
+    "precip": 6.4,
+    "snow": 0.0,
+    "freeze": 1196,
+    "depth": 0.01,
+    "wind": 4.8,
+    "gust": 11.2,
+    "pprob": 60
+   }
+  }
  }
 }
