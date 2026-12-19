@@ -522,30 +522,30 @@
   }
  },
  "2026-12-19": {
-  "read": "2026-12-19 14:35",
+  "read": "2026-12-19 16:02",
   "mountain": {
    "2026-12-19": {
     "code": 3,
-    "tmax": 2.9,
+    "tmax": 2.7,
     "tmin": -0.6,
-    "precip": 0.2,
+    "precip": 0.1,
     "snow": 0.0,
-    "freeze": 2230,
+    "freeze": 2226,
     "depth": 0.11,
-    "wind": 17.9,
+    "wind": 17.2,
     "gust": 64.4,
     "pprob": 3
    },
    "2026-12-20": {
     "code": 3,
-    "tmax": 3.4,
+    "tmax": 3.3,
     "tmin": -1.4,
     "precip": 0.0,
     "snow": 0.0,
-    "freeze": 2329,
+    "freeze": 2330,
     "depth": 0.08,
-    "wind": 17.3,
-    "gust": 62.6,
+    "wind": 16.5,
+    "gust": 56.5,
     "pprob": 45
    },
    "2026-12-21": {
@@ -580,22 +580,22 @@
     "tmin": 1.4,
     "precip": 0.0,
     "snow": 0.0,
-    "freeze": 2216,
+    "freeze": 2213,
     "depth": 0.0,
     "wind": 11.9,
     "gust": 20.2,
     "pprob": 3
    },
    "2026-12-20": {
-    "code": 66,
-    "tmax": 6.9,
+    "code": 3,
+    "tmax": 7.2,
     "tmin": 1.9,
-    "precip": 0.1,
+    "precip": 0.08,
     "snow": 0.0,
-    "freeze": 2305,
+    "freeze": 2319,
     "depth": 0.0,
-    "wind": 9.4,
-    "gust": 15.5,
+    "wind": 7.6,
+    "gust": 15.1,
     "pprob": 45
    },
    "2026-12-21": {
