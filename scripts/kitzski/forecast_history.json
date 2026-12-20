@@ -625,7 +625,7 @@
   }
  },
  "2026-12-20": {
-  "read": "2026-12-20 16:17",
+  "read": "2026-12-20 18:13",
   "mountain": {
    "2026-12-19": {
     "code": 3,
@@ -640,11 +640,11 @@
     "pprob": 0
    },
    "2026-12-20": {
-    "code": 85,
+    "code": 80,
     "tmax": 1.9,
-    "tmin": -3.1,
-    "precip": 3.5,
-    "snow": 0.63,
+    "tmin": -4.2,
+    "precip": 5.5,
+    "snow": 2.24,
     "freeze": 2119,
     "depth": 0.11,
     "wind": 14.7,
@@ -653,27 +653,27 @@
    },
    "2026-12-21": {
     "code": 85,
-    "tmax": -3.0,
-    "tmin": -5.0,
-    "precip": 3.75,
-    "snow": 1.68,
-    "freeze": 1429,
-    "depth": 0.11,
-    "wind": 4.3,
-    "gust": 12.6,
-    "pprob": 83
+    "tmax": -3.4,
+    "tmin": -5.6,
+    "precip": 2.35,
+    "snow": 1.09,
+    "freeze": 1431,
+    "depth": 0.13,
+    "wind": 6.2,
+    "gust": 14.0,
+    "pprob": 80
    },
    "2026-12-22": {
     "code": 45,
-    "tmax": -0.6,
+    "tmax": -1.1,
     "tmin": -6.7,
     "precip": 0.0,
     "snow": 0.0,
-    "freeze": 1645,
-    "depth": 0.15,
-    "wind": 9.5,
-    "gust": 20.9,
-    "pprob": 3
+    "freeze": 1546,
+    "depth": 0.11,
+    "wind": 9.0,
+    "gust": 20.2,
+    "pprob": 8
    }
   },
   "valley": {
@@ -692,8 +692,8 @@
    "2026-12-20": {
     "code": 80,
     "tmax": 5.5,
-    "tmin": 1.0,
-    "precip": 2.9,
+    "tmin": 0.5,
+    "precip": 6.4,
     "snow": 0.0,
     "freeze": 2183,
     "depth": 0.0,
@@ -703,27 +703,27 @@
    },
    "2026-12-21": {
     "code": 85,
-    "tmax": 2.9,
-    "tmin": 0.3,
-    "precip": 0.3,
+    "tmax": 2.5,
+    "tmin": -1.4,
+    "precip": 0.1,
     "snow": 0.0,
-    "freeze": 1304,
+    "freeze": 1311,
     "depth": 0.0,
-    "wind": 3.2,
-    "gust": 5.0,
-    "pprob": 83
+    "wind": 5.2,
+    "gust": 7.6,
+    "pprob": 80
    },
    "2026-12-22": {
     "code": 45,
-    "tmax": 5.0,
+    "tmax": 4.7,
     "tmin": -1.4,
     "precip": 0.0,
     "snow": 0.0,
-    "freeze": 1580,
-    "depth": 0.02,
+    "freeze": 1438,
+    "depth": 0.0,
     "wind": 5.2,
     "gust": 10.4,
-    "pprob": 3
+    "pprob": 8
    }
   }
  }
