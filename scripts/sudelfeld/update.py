@@ -153,7 +153,7 @@ def wxtext(d, liquid):
 
 
 def fmt_t(v):
-    return NA if v is None else f"{v:.0f}"
+    return NA if v is None else str(round(v))
 
 
 def build_rows(days, today):
