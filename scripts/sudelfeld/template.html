@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sudelfeld 两周单板推荐</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#e2e8f0;--accent:#1f6fd1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--text:#e6edf5;--muted:#93a1b3;--line:#2a3543;--accent:#6aa8ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 12px 16px}
+h1{font-size:19px;margin:0}
+.sub{color:var(--muted);font-size:12px}
+.now{margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px}
+.now b{color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td{white-space:nowrap}
+td:last-child{white-space:normal}
+td.n{text-align:right;font-weight:700}
+th.n{text-align:right}
+.w{color:var(--muted);font-size:11px}
+small{color:var(--muted)}
+tr.far td{opacity:.6}
+tr.sep td{border-top:2px dashed var(--line)}
+.st{position:relative;display:inline-block;color:var(--line);letter-spacing:.5px}
+.st .on{position:absolute;left:0;top:0;overflow:hidden;color:#f5a623;white-space:nowrap}
+.foot{color:var(--muted);font-size:11px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Sudelfeld 未来两周单板推荐</h1>
+<div class="sub">Bayrischzell，巴伐利亚 · 最后更新：{{UPDATED}}（Europe/Berlin，每天自动更新）</div>
+<div class="now">{{NOW}}</div>
+<section>
+<table>
+<tr><th>日期</th><th>推荐</th><th class="n">降雪 cm</th><th>天气 · 最高/最低（山上）</th></tr>
+{{ROWS}}
+</table>
+</section>
+<div class="foot">{{RANGE}} 山上降雪合计约 {{TOT}} cm。按山上约 1450 m 的预报打分：3 星起算，前一天加当天新雪多加分、晴天加分；雾、大雪、山上下雨、阵风大、偏暖扣分，1–5 星。只看天气，不含排队和缆车开放。灰色行是第 8 天以后（虚线以下），越远越不准，仅供看趋势。来源：Open-Meteo 预报（读取于 {{WREAD}}），sudelfeld.de 雪况报告。</div>
+</main>
+</body>
+</html>
