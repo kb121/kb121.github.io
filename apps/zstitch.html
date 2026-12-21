@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <script>
+      (function () {
+        try {
+          var p = new URLSearchParams(location.search);
+          var fromUrl = p.get('lang');
+          var saved = localStorage.getItem('lang');
+          var lang =
+            fromUrl === 'en' || fromUrl === 'zh' ? fromUrl
+            : saved === 'en' || saved === 'zh' ? saved
+            : 'zh';
+          document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        } catch (_) {}
+      })();
+    </script>
+
+    <title data-zh="ZStitch 长截图 隐私政策 — 庄宏" data-en="Privacy Policy for ZStitch — Hong Zhuang">Privacy Policy for ZStitch — Hong Zhuang</title>
+    <meta
+      name="description"
+      content="Privacy Policy for ZStitch (长截图). The app turns a screen recording or screenshots into one long image entirely on your iPhone. It has no account and no server, makes no network requests, and does not collect, transmit, or sell any data."
+    />
+    <meta name="theme-color" content="#070817" />
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=2.5.1" rel="stylesheet" />
+    <link href="../css/notes.css?ver=2.5.0" rel="stylesheet" />
+  </head>
+  <body id="top" class="note-page">
+    <div class="aurora" aria-hidden="true">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+    </div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+    <div class="cursor-ring" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav role="navigation" aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="../apps.html" class="active"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../apps.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回 App</span><span lang="en" class="i18n-en">Back to apps</span></a
+        >
+
+        <header class="note-head">
+          <div class="note-meta">
+            <span>2026-12-21</span>
+            <span class="tags"><span>iOS</span><span>Privacy</span></span>
+          </div>
+          <h1>
+            <span lang="zh-CN" class="i18n-zh">ZStitch 长截图 隐私政策</span>
+            <span lang="en" class="i18n-en">Privacy Policy for ZStitch</span>
+          </h1>
+        </header>
+
+        <div class="prose">
+          <p>
+            <span lang="zh-CN" class="i18n-zh">ZStitch(手机上显示为“长截图”)把一段滚动屏幕录制或几张截图拼成一张长图。所有处理都在你的 iPhone 上完成。</span>
+            <span lang="en" class="i18n-en">ZStitch (shown as “长截图” on the Home Screen) turns a scrolling screen recording or a few screenshots into one long image. All processing happens on your iPhone.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh"><strong>屏幕录制。</strong>只有你在系统的屏幕录制面板里选择“长截图”并开始录制后,应用的录制扩展才会收到屏幕画面;录制期间屏幕顶部会显示红色录制标志,轻点即可停止。扩展把画面拼接成长图的片段,写进应用在本机的共享容器,不保存视频,也不录制声音。录制结束后,应用在本机生成长图。</span>
+            <span lang="en" class="i18n-en"><strong>Screen recording.</strong> The app's recording extension receives screen frames only after you choose it in the system Screen Recording sheet and start a recording; a red indicator shows at the top of the screen the whole time, and tapping it stops the recording. The extension turns the frames into strips of the long image and writes them to the app's own container on the device. It does not keep the video and does not record audio. When the recording ends, the app builds the long image on the device.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh"><strong>照片。</strong>导入录屏视频或截图时,使用系统的照片选择器,应用只拿到你选中的那几项,看不到图库里的其他内容。保存长图时,应用请求“添加照片”的权限,只往图库里添加,不读取。</span>
+            <span lang="en" class="i18n-en"><strong>Photos.</strong> To import a recording or screenshots, the app uses the system photo picker and receives only the items you select; it cannot see the rest of your library. To save a long image, it asks for permission to add photos, and only adds; it never reads your library.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh"><strong>通知。</strong>如果你允许通知,长图生成后会在本机提醒你。通知由设备本地发出,不经过任何服务器;不允许也不影响使用。</span>
+            <span lang="en" class="i18n-en"><strong>Notifications.</strong> If you allow notifications, the app tells you on the device when a long image is ready. These are local notifications and go through no server; everything works without them.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh"><strong>存储与删除。</strong>长图和拼接片段只保存在本机的应用容器里,不同步、不上传。你可以在应用里删除单张长图,或在“设置”里删除全部;删除应用也会删除这些数据。</span>
+            <span lang="en" class="i18n-en"><strong>Storage and deletion.</strong> Long images and their strips are stored only in the app's container on your device; they are not synced or uploaded. You can delete a long image in the app, or all of them in Settings; deleting the app removes this data too.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">应用不创建账户,不运行服务器,不发起任何网络请求,不含广告、分析或第三方 SDK,不收集、传输或出售任何数据。</span>
+            <span lang="en" class="i18n-en">The app does not create an account, does not run a server, makes no network requests, contains no ads, analytics, or third-party SDKs, and does not collect, transmit, or sell any data.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">联系:</span>
+            <span lang="en" class="i18n-en">Contact:</span>
+            <a href="mailto:609389480@qq.com">609389480@qq.com</a>
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../apps.html"><span lang="zh-CN" class="i18n-zh">返回 App</span><span lang="en" class="i18n-en">Back to apps</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=2.5.0" defer></script>
+  </body>
+</html>
