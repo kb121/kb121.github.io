@@ -31,24 +31,26 @@ SHOW_DAYS = 7
 PAST_DAYS = 2
 WD = "一二三四五六日"
 
-# id, name, short label, lat, lon, base m, mid m (rated here), top m, label side, travel from Munich
+# id, name, short label, lat, lon, base m, mid m (rated here), top m, label side, travel from Munich,
+# public transport from Munich north (Milbertshofen), checked on Google Maps for a weekday 07:00 start (2026-12-22):
+# 1 = Deutschlandticket covers the whole way, 2 = it covers most of the way, 3 = over 4 h or other tickets needed
 RESORTS = [
-    ("sudelfeld", "Sudelfeld", "Sudelfeld", 47.676, 12.06, 800, 1100, 1563, "right", "约 1 小时 55 分，德国票全程有效"),
-    ("spitzingsee", "Spitzingsee", "Spitzing", 47.665, 11.885, 1085, 1300, 1580, "top", "约 1 小时 25 分，德国票全程有效"),
-    ("brauneck", "Brauneck (Lenggries)", "Brauneck", 47.665, 11.525, 700, 1300, 1712, "top", "约 1 小时 45 分，德国票全程有效"),
-    ("garmisch", "Garmisch-Classic", "Garmisch", 47.47, 11.06, 708, 1500, 2050, "right", "约 1 小时 20 分，德国票全程有效"),
-    ("zugspitze", "Zugspitze 冰川", "Zugspitze", 47.41, 10.98, 2000, 2400, 2720, "bottom", "约 3 小时，德国票到 Grainau，上山靠日票"),
-    ("ehrwald", "Ehrwalder Alm", "Ehrwald", 47.385, 10.935, 1100, 1500, 1960, "left", "约 2 小时 40 分，德国票到 Ehrwald"),
-    ("fellhorn", "Fellhorn / Kanzelwand", "Fellhorn", 47.355, 10.22, 920, 1500, 2037, "left", "约 3 小时到 3 小时 20 分"),
-    ("kitzski", "KitzSki (Kitzbühel)", "KitzSki", 47.43, 12.35, 800, 1300, 2000, "right", "KitzSkiXpress 大巴约 2 小时 45 分"),
-    ("ischgl", "Ischgl (Silvretta Arena)", "Ischgl", 46.99, 10.29, 1377, 2200, 2872, "bottom", "约 4 小时（估计：火车到 Landeck 再坐巴士）"),
-    ("kappl", "Kappl", "Kappl", 47.05, 10.38, 1250, 1900, 2690, "top", "约 3 小时 45 分（估计：火车到 Landeck 再坐巴士）"),
-    ("stubai", "Stubai 冰川", "Stubai", 46.99, 11.12, 1750, 2600, 3210, "right", "约 3 小时 30 分（估计：火车到 Innsbruck 再坐 590–594 路巴士）"),
-    ("hintertux", "Hintertux 冰川", "Hintertux", 47.07, 11.68, 1500, 2600, 3250, "right", "约 3 小时 45 分（估计：火车到 Jenbach，换 Zillertalbahn 和巴士）"),
-    ("kaunertal", "Kaunertal 冰川", "Kaunertal", 46.87, 10.73, 2150, 2700, 3108, "left", "4 小时 30 分以上（估计，不适合当天往返）"),
-    ("pitztal", "Pitztal 冰川", "Pitztal", 46.92, 10.87, 1640, 2850, 3440, "bottom", "约 4 小时 15 分（估计：火车到 Imst 再坐巴士）"),
-    ("soelden", "Sölden", "Sölden", 46.97, 11.0, 1350, 2400, 3340, "bottom", "约 3 小时 45 分（估计：火车到 Ötztal 再坐巴士）"),
-    ("kitzsteinhorn", "Kitzsteinhorn 冰川", "Kitzsteinhorn", 47.19, 12.69, 911, 2300, 3029, "right", "约 3 小时 30 分（估计：火车到 Zell am See 再坐巴士）"),
+    ("sudelfeld", "Sudelfeld", "Sudelfeld", 47.676, 12.06, 800, 1100, 1563, "right", "2 小时 24 分到 Bayrischzell 火车站，3 次换乘（公交 150、59 → S2 → RB55），再坐免费滑雪巴士到缆车（Google 没有这段）", 1),
+    ("spitzingsee", "Spitzingsee", "Spitzing", 47.665, 11.885, 1085, 1300, 1580, "top", "3 小时 7 分，3 次换乘（公交 50 → S8 → RB55 → 362 路巴士）；7 点那班要 3 小时 31 分", 1),
+    ("brauneck", "Brauneck (Lenggries)", "Brauneck", 47.665, 11.525, 700, 1300, 1712, "top", "2 小时 25 分，4 次换乘（公交 150、59 → S4 → RB56 → 364 路巴士）；少换一次就要从车站走约 30 分钟", 1),
+    ("garmisch", "Garmisch-Classic", "Garmisch", 47.47, 11.06, 708, 1500, 2050, "right", "3 小时 7 分，3 次换乘（公交 50 → S8 → RB60 → 322 路巴士），最后走 10 分钟；从总站出发只要约 2 小时", 1),
+    ("zugspitze", "Zugspitze 冰川", "Zugspitze", 47.41, 10.98, 2000, 2400, 2720, "bottom", "3 小时 25 分到 Eibsee 缆车站，3 次换乘（公交 50 → S8 → RB60 → 314 路巴士），再坐 Eibsee 缆车上山，缆车含在日票里", 2),
+    ("ehrwald", "Ehrwalder Alm", "Ehrwald", 47.385, 10.935, 1100, 1500, 1960, "left", "3 小时 23 分，3 次换乘（公交 50 → S8 → RB60 → Ehrwald 本地 1 路巴士）；德国票到 Ehrwald，本地巴士不含", 2),
+    ("fellhorn", "Fellhorn / Kanzelwand", "Fellhorn", 47.355, 10.22, 920, 1500, 2037, "left", "4 小时 11 分，4 次换乘（公交 150、59 → S2 → RE76 → 7 路巴士），7 路巴士德国票不含", 3),
+    ("kitzski", "KitzSki (Kitzbühel)", "KitzSki", 47.43, 12.35, 800, 1300, 2000, "right", "2 小时 36 分，3 次换乘（公交 50 → S8 → Railjet → IR 到 Hahnenkamm 站）；Railjet 和奥地利段要另买票。也可坐 KitzSkiXpress 私营大巴", 3),
+    ("ischgl", "Ischgl (Silvretta Arena)", "Ischgl", 46.99, 10.29, 1377, 2200, 2872, "bottom", "4 小时 46 分，4 次换乘（公交 150、59 → RB54 → RJX → 260 路巴士），奥地利段要另买票", 3),
+    ("kappl", "Kappl", "Kappl", 47.05, 10.38, 1250, 1900, 2690, "top", "4 小时 35 分，4 次换乘（公交 50 → S8 → Railjet → RJX → 260 路巴士），奥地利段要另买票", 3),
+    ("stubai", "Stubai 冰川", "Stubai", 46.99, 11.12, 1750, 2600, 3210, "right", "4 小时 6 分，3 次换乘（公交 50 → S8 → Railjet → 592 路巴士），奥地利段要另买票", 3),
+    ("hintertux", "Hintertux 冰川", "Hintertux", 47.07, 11.68, 1500, 2600, 3250, "right", "4 小时 2 分，4 次换乘（公交 50 → S8 → Railjet → Zillertalbahn → 4104 路巴士），奥地利段要另买票", 3),
+    ("kaunertal", "Kaunertal 冰川", "Kaunertal", 46.87, 10.73, 2150, 2700, 3108, "left", "5 小时 20 分只到山谷里的 Feichten，5 次换乘，再到冰川的巴士 Google 查不到，不适合当天往返", 3),
+    ("pitztal", "Pitztal 冰川", "Pitztal", 46.92, 10.87, 1640, 2850, 3440, "bottom", "4 小时 41 分，4 次换乘（公交 50 → S8 → Railjet → 970 → 310 路巴士），奥地利段要另买票", 3),
+    ("soelden", "Sölden", "Sölden", 46.97, 11.0, 1350, 2400, 3340, "bottom", "4 小时 46 分，5 次换乘（经 S2、RB54、RJX，最后 320 路巴士），奥地利段要另买票", 3),
+    ("kitzsteinhorn", "Kitzsteinhorn 冰川", "Kitzsteinhorn", 47.19, 12.69, 911, 2300, 3029, "right", "4 小时 41 分，4 次换乘（公交 150、59 → Railjet → IR → 660 路巴士），奥地利段要另买票", 3),
 ]
 
 
@@ -226,7 +228,7 @@ def build(weather, today):
                          "g": rd(vals["g"]), "c": rd(vals["c"]), "gS": None if not (g and g["ok"]) else rd(g["s"]),
                          "src": "ECMWF+ICON" if icon_ok else "ECMWF+GFS"})
         out_resorts.append({"id": r[0], "name": r[1], "short": r[2], "lat": r[3], "lon": r[4], "base": r[5],
-                            "mid": r[6], "top": r[7], "dir": r[8], "travel": r[9], "days": rows})
+                            "mid": r[6], "top": r[7], "dir": r[8], "travel": r[9], "pt": r[10], "days": rows})
     notes = []
     for day in sorted(diverge):
         lst = diverge[day]
