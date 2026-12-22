@@ -127,13 +127,12 @@ function popupHtml(r) {
 let map, markers = {};
 function initMap() {
   map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: true, tap: true });
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const carto = L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark ? "dark_all" : "voyager"}/{z}/{x}/{y}{r}.png`,
-    { maxZoom: 18, subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' });
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
     { maxZoom: 17, subdomains: "abc", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
-  carto.addTo(map);
-  L.control.layers({ "街道底图": carto, "地形底图": topo }, null, { position: "topright" }).addTo(map);
+  osm.addTo(map);
+  L.control.layers({ "街道底图": osm, "地形底图": topo }, null, { position: "topright" }).addTo(map);
   const munich = L.circleMarker([48.137, 11.575], { radius: 5, color: "#1f6fd1", fillOpacity: 1 }).addTo(map);
   munich.bindTooltip("慕尼黑", { permanent: true, direction: "right", className: "lbl" });
   DATA.resorts.forEach(r => {
