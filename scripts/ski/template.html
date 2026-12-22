@@ -59,7 +59,7 @@ tr.r:hover td.nm{color:var(--accent)}
 .pin{display:flex;align-items:stretch;width:84px;height:22px;border-radius:7px;overflow:hidden;font-weight:800;font-size:12.5px;color:#1b2430;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .pin span{flex:1;display:flex;align-items:center;justify-content:center}.pin i{font-style:normal;background:#fff;display:flex;align-items:center;justify-content:center;width:20px;flex:none;font-size:12px}.pin span+span{border-left:1px solid rgba(0,0,0,.35)}
 .wx{display:block;font-size:11px;color:var(--muted);line-height:1.25;margin-bottom:1px}
-.nm .stb{display:inline-block;margin-top:1px;padding:0 4px;border-radius:5px;font-size:10.5px;font-weight:700;color:#1b2430}
+.nm .stb{display:block;width:fit-content;margin-top:1px;padding:0 4px;border-radius:5px;font-size:10.5px;font-weight:700;color:#1b2430}
 .leaflet-tooltip.lbl{background:rgba(255,255,255,.92);border:0;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;color:#1b2430;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .leaflet-tooltip.lbl:before{display:none}
 .lbl small{font-weight:500;color:#44505e}
@@ -224,7 +224,7 @@ function drawTable() {
   let h = `<tr><th class="nm">雪场</th>` + DATA.days.map((d, i) => `<th class="${i === sel ? "dsel" : ""}">${d.label.replace(" ", "<br>")}</th>`).join("") + `</tr>`;
   rs.forEach(r => {
     const best = bestOf(r);
-    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]}">${esc(r.short)} <span class="stb" style="background:${col(best ? best.s : 3)}" title="单板推荐（只看雪场本身）">单板 ${best ? best.s : ""}★</span><span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
+    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]}">${esc(r.short)}<span class="stb" style="background:${col(best ? best.s : 3)}" title="单板推荐（只看雪场本身）">单板 ${best ? best.s : ""}★</span><span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
       const d = dayOf(r, i);
       if (!d) return `<td>–</td>`;
       const hl = i === sel || (sel < 0 && d === best);
