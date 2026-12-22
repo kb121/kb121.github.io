@@ -129,6 +129,14 @@ function popupHtml(r) {
 }
 
 let map, markers = {};
+function fitPopup(m) {   // keep the popup inside small maps (phones), scroll inside it if needed
+  const o = m.getPopup().options, el = document.getElementById("map");
+  const narrow = el.clientWidth < 700;
+  o.maxWidth = Math.min(380, el.clientWidth - 30);
+  o.minWidth = Math.min(260, el.clientWidth - 40);
+  o.maxHeight = narrow ? Math.max(220, el.clientHeight - 60) : null;
+  o.autoPan = touch || narrow;
+}
 function initMap() {
   map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: true, tap: true });
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -141,13 +149,13 @@ function initMap() {
   munich.bindTooltip("慕尼黑", { permanent: true, direction: "right", className: "lbl" });
   DATA.resorts.forEach(r => {
     const m = L.marker([r.lat, r.lon], { riseOnHover: true, keyboard: true, title: r.name });
-    m.bindPopup("", { maxWidth: 380, minWidth: 260, autoPan: touch, autoPanPadding: [10, 10] });
+    m.bindPopup("", { maxWidth: 380, minWidth: 260, autoPan: touch, autoPanPadding: [8, 8] });
     m.on("popupopen", () => m.setPopupContent(popupHtml(r)));
     if (!touch) {
-      m.on("mouseover", () => { if (!pinned) m.openPopup(); });
+      m.on("mouseover", () => { if (!pinned) { fitPopup(m); m.openPopup(); } });
       m.on("mouseout", () => { if (pinned !== m) m.closePopup(); });
     }
-    m.on("click", () => { pinned = m; m.openPopup(); });
+    m.on("click", () => { pinned = m; fitPopup(m); m.openPopup(); });
     m.addTo(map);
     markers[r.id] = m;
   });
@@ -191,7 +199,7 @@ function drawTable() {
     const r = DATA.resorts.find(x => x.id === tr.dataset.id), m = markers[r.id];
     pinned = m;
     map.flyTo([r.lat, r.lon], Math.max(map.getZoom(), 9), { duration: 0.6 });
-    map.once("moveend", () => m.openPopup());
+    map.once("moveend", () => { fitPopup(m); m.openPopup(); });
     if (window.innerWidth < 1100) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 }
