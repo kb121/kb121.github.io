@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate ski.html: interactive map of ski resorts around Munich with a rolling 7-day
-two star ratings (snowboard snow conditions | weather for skiing) and new snow, rated at mid-mountain (daily, via GitHub Actions).
+three star ratings (snowboard: the resort itself | snow of the day | weather), a weather icon and new snow, rated at mid-mountain (daily, via GitHub Actions).
 
 Source (public, read-only): Open-Meteo forecast API, models ECMWF IFS 0.25, DWD ICON (seamless)
 and NOAA GFS (seamless), hourly values at the base, mid-mountain and top elevation of each resort.
@@ -9,6 +9,7 @@ lower slopes is never counted as new snow.
 """
 import datetime as dt
 import json
+import math
 import os
 import sys
 import time
@@ -53,29 +54,47 @@ RESORTS = [
     ("kitzsteinhorn", "Kitzsteinhorn 冰川", "Kitzsteinhorn", 47.19, 12.69, 911, 2300, 3029, "right", "4 小时 41 分，4 次换乘（公交 150、59 → Railjet → IR → 660 路巴士），奥地利段要另买票", 3),
 ]
 
-# Snowboard static score per resort (no weather): terrain 35 %, lift comfort 30 %, size/variety 20 %,
-# crowds 15 %, each 1-5. From reviews (Google Maps, skiresort, schneehoehen, OnTheSnow, snow-forecast,
-# bergfex, World Snowboard Guide...) and official lift/piste data, collected 2026-12-21/22 in the Google
-# Sheet "慕尼黑周边 16 个雪场 × 单板静态分（2026-12-22）". None = not rated yet (counted as 3).
-# id: (static score, terrain, lift comfort, size/variety, crowds, one line for the popup)
+# Snowboard score per resort = only the resort itself (no weather, no snow of the day), 1-5:
+# piste width 30 % (OpenStreetMap: median 2*area/perimeter of piste areas; reviews where OSM has too few),
+# few flat sections 20 % (OSM pistes + EU-DEM 25 m: 200 m windows dropping < 8 m), lift comfort 25 %
+# (OSM share of drag lifts and whether reviews say they can be avoided), size/variety 15 %, crowds 10 %.
+# Reviews: about 3,700 from Google Maps, skiresort, schneehoehen, OnTheSnow, snow-forecast, bergfex,
+# World Snowboard Guide... Collected 2026-12-21/22 in the Google Sheet
+# "慕尼黑周边 16 个雪场 × 单板静态分（2026-12-22）".
+# id: (score, width, flats, lifts, size, crowds, one line for the popup)
 STATIC = {
-    "ischgl": (4.2, 4, 5, 5, 2, "雪道宽、几乎全是吊椅和缆车；旺季早上排队，回村连接路平且挤"),
-    "kitzski": (4.05, 4, 4, 5, 3, "地形最丰富、主线没有拖牵、平路少"),
-    "ehrwald": (3.95, 4, 5, 3, 3, "一条缆车加三条加热吊椅滑遍全场，雪道宽、压得好；小"),
-    "kitzsteinhorn": (3.5, 4, 4, 3, 2, "山顶极宽、多人说适合单板；下部窄连接道会堵，假期排长队"),
-    "hintertux": (3.4, 4, 2, 4, 4, "雪宽坡够、冬天人少；冰川上半部离不开 7 条 T 型拖牵"),
-    "stubai": (3.35, 3, 4, 4, 2, "主线吊椅缆车、雪道宽但偏平；人多，下午被铲成冰包"),
-    "sudelfeld": (3.35, 3, 4, 4, 2, "主力是 8 人和 6 人吊椅；周末排队久，有一段要推板"),
-    "fellhorn": (3.25, 3, 5, 2, 2, "几乎没有拖牵；雪道上午就起包"),
-    "zugspitze": (3.15, 4, 3, 2, 3, "冰川上宽、没平路；小，红道要坐 T 型拖牵"),
-    "kappl": (3.1, 3, 3, 2, 5, "人少、宽道好刻滑；回山谷是弯曲猫道，Mardina 拖牵又长又陡"),
-    "kaunertal": (3.1, 3, 3, 2, 5, "雪稳人少；小而远，有缓坡段，上部要坐拖牵"),
-    "garmisch": (3.05, 3, 3, 4, 2, "雪道多；至少 3 段平路要推板，7 条 T 型拖牵"),
-    "spitzingsee": (2.8, 3, 3, 2, 3, "两条主道宽；小，初级道靠拖牵"),
-    "brauneck": (2.7, 3, 2, 3, 3, "9 条 T 型拖牵，单板评价在各站都最低"),
-    "soelden": (None, None, None, None, None, "评价还没抓完，暂按 3 分算"),
-    "pitztal": (None, None, None, None, None, "评价还没抓完，暂按 3 分算"),
+    "soelden": (4.25, 5, 4, 4, 5, 2, "冰川上雪道最宽（中位约 64 m）、平路少、主线是缆车和吊椅；人多，下午回村雪道窄而起包"),
+    "kitzsteinhorn": (4.05, 5, 4.5, 4, 3, 2, "山顶雪道很宽（中位约 45 m）、平路少；下部连接道窄，假期排长队"),
+    "ischgl": (3.95, 3.5, 3.5, 5, 5, 2, "几乎全是吊椅和缆车、规模大；雪道宽度中等（中位约 28 m），回村连接路平且挤"),
+    "ehrwald": (3.95, 4, 5, 4, 3, 3, "平路少、三条加热吊椅滑遍全场；小，Gaistal 回 Alm 那段要推板"),
+    "pitztal": (3.8, 5, 3.5, 3, 3, 4, "冰川雪道很宽、人少；最高处要坐 1.95 km 的 T 型拖牵，有评论说回缆车的路平"),
+    "kitzski": (3.78, 3, 3.5, 4.5, 5, 3, "规模最大、主线几乎没有拖牵；雪道宽度中等，平路约 9%"),
+    "stubai": (3.68, 4, 4, 3.5, 4, 2, "雪道宽、坡缓；人多，下午被铲成冰包"),
+    "kaunertal": (3.5, 3.5, 4.5, 3, 2, 5, "平路少、人最少；小而远，上部要坐拖牵"),
+    "fellhorn": (3.33, 3, 4, 4.5, 2, 2, "几乎没有拖牵；规模小，雪道上午就起包"),
+    "brauneck": (3.3, 3.5, 5, 2, 3, 3, "平路少，但 11 条拖牵，评论里单板评价最低"),
+    "spitzingsee": (3.28, 3.5, 5, 2.5, 2, 3, "平路最少；小，拖牵占一大半"),
+    "sudelfeld": (3.25, 3, 4, 3, 4, 2, "主力是 8 人和 6 人吊椅，其余多是拖牵；周末挤"),
+    "hintertux": (3.2, 4, 2.5, 2, 4, 4, "雪道够宽，但平路占 17%，上半部离不开 T 型拖牵"),
+    "kappl": (3.1, 2.5, 4, 3, 2, 5, "人最少；雪道最窄（中位约 24 m），回山谷是弯曲猫道"),
+    "zugspitze": (3.03, 3.5, 2.5, 3.5, 2, 3, "冰川高原段平路占 17%；小，红道要坐 T 型拖牵"),
+    "garmisch": (2.93, 3, 3, 2.5, 4, 2, "平路 12%（Hochalmweg 等要推板），拖牵占一半；周末挤"),
 }
+
+
+def weather_icon(v):
+    """Weather of the day at mid-mountain: sun / partly cloudy / overcast / snow / rain / sleet."""
+    rain, snow = v["mR"] >= 1, v["mS"] >= 1
+    if rain and snow:
+        return "sl"
+    if rain:
+        return "ra"
+    if snow:
+        return "sn"
+    c = v["c"]
+    if c is None or c > 70:
+        return "ov"
+    return "su" if c <= 30 else "pc"
 
 
 def now():
@@ -262,8 +281,7 @@ def build(weather, today):
                 fresh += hd["s"]
             prev_rain = hist[-1]["r"] if hist else 0.0
             snow, why = rate_snow(vals, fresh, prev_rain)
-            st = STATIC[r[0]][0] or 3.0
-            s = max(1.0, min(5.0, round((st + snow) / 2 * 2 + 1e-9) / 2))  # snowboard = half resort, half today's snow
+            s = math.floor(STATIC[r[0]][0] * 2 + 0.5) / 2  # snowboard: the resort itself only, same every day
             w, wwhy = rate_weather(vals)
             hist.append({"s": vals["mS"], "r": vals["mR"]})
             date = dt.date.fromisoformat(day)
@@ -277,14 +295,14 @@ def build(weather, today):
                 if abs(ei - gp) >= 10 and max(ei, gp) >= 2 * max(min(ei, gp), 1):
                     diverge.setdefault(day, []).append((ei, gp))
             rd = lambda x, n=0: None if x is None else round(x, n) if n else int(round(x))
-            rows.append({"date": day, "s": s, "sn": snow, "w": w, "why": "；".join(why), "ww": "；".join(wwhy), "mS": rd(vals["mS"]), "tS": rd(vals["tS"]),
+            rows.append({"date": day, "s": s, "sn": snow, "w": w, "wx": weather_icon(vals), "why": "；".join(why), "ww": "；".join(wwhy), "mS": rd(vals["mS"]), "tS": rd(vals["tS"]),
                          "mR": rd(vals["mR"]), "bR": rd(vals["bR"]), "tn": rd(vals["tn"]), "tx": rd(vals["tx"]),
                          "fl": None if vals["fl"] is None else int(round(vals["fl"] / 100) * 100),
                          "g": rd(vals["g"]), "c": rd(vals["c"]), "gS": None if not (g and g["ok"]) else rd(g["s"]),
                          "src": "ECMWF+ICON" if icon_ok else "ECMWF+GFS"})
         out_resorts.append({"id": r[0], "name": r[1], "short": r[2], "lat": r[3], "lon": r[4], "base": r[5],
                             "mid": r[6], "top": r[7], "dir": r[8], "travel": r[9], "pt": r[10],
-                            "st": STATIC[r[0]][0], "stp": STATIC[r[0]][1:5], "stn": STATIC[r[0]][5], "days": rows})
+                            "st": STATIC[r[0]][0], "stp": STATIC[r[0]][1:6], "stn": STATIC[r[0]][6], "days": rows})
     notes = []
     for day in sorted(diverge):
         lst = diverge[day]

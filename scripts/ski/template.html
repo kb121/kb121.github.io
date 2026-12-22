@@ -35,7 +35,7 @@ tr.r{cursor:pointer}
 tr.r:hover td.nm{color:var(--accent)}
 .b{display:inline-block;min-width:30px;padding:1px 4px;border-radius:6px;font-weight:700;color:#1b2430;font-size:13px}
 .b2{display:inline-flex;border-radius:6px;overflow:hidden;font-weight:700;color:#1b2430;font-size:12.5px;line-height:1.35;white-space:nowrap}
-.b2 span{padding:1px 3px;min-width:28px}.b2 span+span{border-left:1px solid rgba(0,0,0,.35)}
+.b2 span{padding:1px 3px;min-width:24px;text-align:center}.b2 span+span{border-left:1px solid rgba(0,0,0,.35)}
 .lgb{display:inline-flex;border-radius:5px;overflow:hidden;font-weight:700;font-size:11px;color:#1b2430;vertical-align:-1px}.lgb span{padding:0 4px}.lgb span+span{border-left:1px solid rgba(0,0,0,.35)}
 .pp .st{background:#f2f6fb;border-radius:6px;padding:4px 6px;margin:2px 0 6px;font-size:12px}
 .sn{display:block;font-size:11px;color:var(--muted)}
@@ -56,8 +56,10 @@ tr.r:hover td.nm{color:var(--accent)}
 /* map pins and labels */
 .pin.pt1{border:3px solid #1f6fd1}
 .pin.pt2{border:3px dashed #1f6fd1}
-.pin{display:flex;align-items:stretch;width:50px;height:22px;border-radius:7px;overflow:hidden;font-weight:800;font-size:12.5px;color:#1b2430;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
-.pin span{flex:1;display:flex;align-items:center;justify-content:center}.pin span+span{border-left:1px solid rgba(0,0,0,.35)}
+.pin{display:flex;align-items:stretch;width:84px;height:22px;border-radius:7px;overflow:hidden;font-weight:800;font-size:12.5px;color:#1b2430;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.pin span{flex:1;display:flex;align-items:center;justify-content:center}.pin i{font-style:normal;background:#fff;display:flex;align-items:center;justify-content:center;width:20px;flex:none;font-size:12px}.pin span+span{border-left:1px solid rgba(0,0,0,.35)}
+.wx{display:block;font-size:11px;color:var(--muted);line-height:1.25;margin-bottom:1px}
+.nm .stb{display:inline-block;margin-top:1px;padding:0 4px;border-radius:5px;font-size:10.5px;font-weight:700;color:#1b2430}
 .leaflet-tooltip.lbl{background:rgba(255,255,255,.92);border:0;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;color:#1b2430;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .leaflet-tooltip.lbl:before{display:none}
 .lbl small{font-weight:500;color:#44505e}
@@ -76,10 +78,11 @@ tr.r:hover td.nm{color:var(--accent)}
 .pp .tr b{color:#1f6fd1}
 @media (max-width:520px){
   .leaflet-tooltip.lbl{font-size:10.5px;padding:0 4px}
-  .pin{width:42px;height:19px;font-size:11px}
+  .pin{width:70px;height:19px;font-size:10.5px}.pin i{width:16px;font-size:10px}
+  .wx{font-size:10px}
   td.nm,th.nm{max-width:96px}
   .b{min-width:26px;font-size:12px}
-  .b2{font-size:11px}.b2 span{min-width:22px;padding:1px 2px}
+  .b2{font-size:11px}.b2 span{min-width:20px;padding:1px 2px}
   th,td{padding:3px 1px}
   .sn{font-size:10px}
   .days button{padding:4px 9px;font-size:12px}
@@ -94,7 +97,7 @@ tr.r:hover td.nm{color:var(--accent)}
   body{font-size:15px}
   .wrap{grid-template-columns:minmax(0,1.6fr) minmax(640px,1fr)}
   .b{min-width:36px;font-size:14px}
-  .b2{font-size:14px}.b2 span{min-width:36px}
+  .b2{font-size:14px}.b2 span{min-width:30px}
   .sn{font-size:12px}
 }
 @media (min-width:2600px){
@@ -127,8 +130,11 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const col = s => s >= 4.5 ? "#1a9850" : s >= 4 ? "#66bd63" : s >= 3.5 ? "#a6d96a" : s >= 3 ? "#fee08b" : s >= 2 ? "#fdae61" : "#f46d43";
 const badge = s => `<span class="b" style="background:${col(s)}">${s}★</span>`;
-// 【单板推荐星｜天气适合滑雪星】
-const badge2 = d => `<span class="b2" title="单板推荐 ${d.s} 星｜天气适合度 ${d.w} 星"><span style="background:${col(d.s)}">${d.s}★</span><span style="background:${col(d.w)}">${d.w}★</span></span>`;
+// 【单板推荐★｜雪况★｜天气★】
+const WX = {su: ["☀️", "晴"], pc: ["⛅", "多云"], ov: ["☁️", "阴"], sn: ["❄️", "雪"], ra: ["🌧️", "雨"], sl: ["🌨️", "雨夹雪"]};
+const wxTxt = d => `${WX[d.wx][0]} ${WX[d.wx][1]}`;
+const badge3 = d => `<span class="b2" title="单板推荐 ${d.s}｜雪况 ${d.sn}｜天气 ${d.w}"><span style="background:${col(d.s)}">${d.s}</span><span style="background:${col(d.sn)}">${d.sn}</span><span style="background:${col(d.w)}">${d.w}</span></span>`;
+const dayScore = d => d.sn + d.w;   // the snowboard score is the same every day
 const snowTxt = d => d.mR >= 2 ? `雨 ${d.mR} mm` : (d.mS >= 1 ? `${d.mS} cm` : "–");
 const cellTxt = d => d.mR >= 2 ? `雨${d.mR}` : (d.mS >= 1 ? `${d.mS}cm` : "–");
 const PT = {1: "德国票全包", 2: "德国票到附近，最后一段另付", 3: "不方便：4 小时以上或要另买票"};
@@ -139,7 +145,7 @@ let pinned = null;
 const touch = matchMedia("(hover: none)").matches;
 
 function dayOf(r, i) { return r.days.find(d => d.date === DATA.days[i].date); }
-function bestOf(r) { return r.days.reduce((a, d) => (!a || d.s + d.w > a.s + a.w || (d.s + d.w === a.s + a.w && d.s > a.s)) ? d : a, null); }
+function bestOf(r) { return r.days.reduce((a, d) => (!a || dayScore(d) > dayScore(a) || (dayScore(d) === dayScore(a) && d.w > a.w)) ? d : a, null); }
 function cur(r) { return sel < 0 ? bestOf(r) : dayOf(r, sel); }
 
 function popupHtml(r) {
@@ -147,13 +153,13 @@ function popupHtml(r) {
     const d = dayOf(r, i); if (!d) return "";
     const isSel = sel < 0 ? d === bestOf(r) : i === sel;
     const rain = d.mR >= 1 ? `<span class="rain">${d.mR}</span>` : "–";
-    return `<tr class="d${isSel ? " sel" : ""}"><td>${dd.label}</td><td>${badge2(d)}</td><td>${d.mS || "–"}</td><td>${d.tS || "–"}</td><td>${rain}</td><td>${d.tn}~${d.tx}°</td></tr>` +
-           `<tr${isSel ? ' class="sel"' : ""}><td class="w" colspan="6"><b>单板</b>：当天雪况 ${d.sn} 分，${esc(d.why)}${d.fl ? ` · 零度线约 ${d.fl} m` : ""}${d.gS != null && d.src === "ECMWF+ICON" && Math.abs(d.gS - d.mS) >= 10 ? ` · <span class="rain">GFS 只算出 ${d.gS} cm 雪</span>` : ""}<br><b>天气</b>：${esc(d.ww)}</td></tr>`;
+    return `<tr class="d${isSel ? " sel" : ""}"><td>${dd.label}</td><td>${WX[d.wx][0]}</td><td>${badge3(d)}</td><td>${d.mS || "–"}</td><td>${d.tS || "–"}</td><td>${rain}</td><td>${d.tn}~${d.tx}°</td></tr>` +
+           `<tr${isSel ? ' class="sel"' : ""}><td class="w" colspan="7"><b>雪况</b>：${esc(d.why)}${d.fl ? ` · 零度线约 ${d.fl} m` : ""}${d.gS != null && d.src === "ECMWF+ICON" && Math.abs(d.gS - d.mS) >= 10 ? ` · <span class="rain">GFS 只算出 ${d.gS} cm 雪</span>` : ""}<br><b>天气</b>（${WX[d.wx][1]}）：${esc(d.ww)}</td></tr>`;
   }).join("");
   return `<div class="pp"><h3>${esc(r.name)}</h3><div class="m">雪道 ${r.base}–${r.top} m · 按 ${r.mid} m 中段打分</div>` +
-    `<div class="st"><b>雪场单板分 ${r.st == null ? "暂按 3" : r.st}</b>${r.st == null ? "" : `（地形 ${r.stp[0]} · 缆车 ${r.stp[1]} · 规模 ${r.stp[2]} · 人流 ${r.stp[3]}）`}：${esc(r.stn)}</div>` +
+    `<div class="st"><b>单板推荐 ${r.days[0] ? r.days[0].s : ""}★（${r.st.toFixed(2)}）</b>：雪道宽度 ${r.stp[0]} · 平路少 ${r.stp[1]} · 缆车 ${r.stp[2]} · 规模 ${r.stp[3]} · 人流 ${r.stp[4]}<br>${esc(r.stn)}</div>` +
     `<div class="tr"><b>公共交通：${PT[r.pt]}</b><br>从慕尼黑北（Milbertshofen）出发：${esc(r.travel)}</div>` +
-    `<table><tr><th>日期</th><th>单板｜天气</th><th>中段新雪<br>cm</th><th>山顶新雪<br>cm</th><th>中段雨<br>mm</th><th>中段气温</th></tr>${rows}</table></div>`;
+    `<table><tr><th>日期</th><th>天气</th><th>单板｜雪况｜天气</th><th>中段新雪<br>cm</th><th>山顶新雪<br>cm</th><th>中段雨<br>mm</th><th>中段气温</th></tr>${rows}</table></div>`;
 }
 
 let map, markers = {};
@@ -199,12 +205,13 @@ function drawMarkers() {
     if (onlyPT && r.pt === 3) { if (map.hasLayer(m)) m.remove(); return; }
     if (!map.hasLayer(m)) m.addTo(map);
     if (!d) return;
-    m.setIcon(L.divIcon({ className: "", iconSize: [50, 22], iconAnchor: [25, 11],
-      html: `<div class="pin pt${r.pt}" title="单板推荐 ${d.s}｜天气 ${d.w} · ${PTS[r.pt]}"><span style="background:${col(d.s)}">${d.s}</span><span style="background:${col(d.w)}">${d.w}</span></div>` }));
+    const pw = window.innerWidth <= 520 ? 70 : 84;
+    m.setIcon(L.divIcon({ className: "", iconSize: [pw, 22], iconAnchor: [pw / 2, 11],
+      html: `<div class="pin pt${r.pt}" title="${WX[d.wx][1]} · 单板推荐 ${d.s}｜雪况 ${d.sn}｜天气 ${d.w} · ${PTS[r.pt]}"><i>${WX[d.wx][0]}</i><span style="background:${col(d.s)}">${d.s}</span><span style="background:${col(d.sn)}">${d.sn}</span><span style="background:${col(d.w)}">${d.w}</span></div>` }));
     const extra = sel < 0 ? `<small>${d.date.slice(5)}</small>` :
       `<small class="${d.mR >= 2 ? "rain" : ""}">${snowTxt(d)}</small>`;
     m.unbindTooltip();
-    m.bindTooltip(`${r.pt < 3 ? "🚆" : ""}${esc(r.short)} ${extra}`, { permanent: true, direction: r.dir, offset: r.dir === "left" ? [-24, 0] : r.dir === "right" ? [24, 0] : r.dir === "top" ? [0, -10] : [0, 10], className: "lbl", interactive: false });
+    m.bindTooltip(`${r.pt < 3 ? "🚆" : ""}${esc(r.short)} ${extra}`, { permanent: true, direction: r.dir, offset: r.dir === "left" ? [-pw / 2, 0] : r.dir === "right" ? [pw / 2, 0] : r.dir === "top" ? [0, -10] : [0, 10], className: "lbl", interactive: false });
     if (m.isPopupOpen()) m.setPopupContent(popupHtml(r));
   });
 }
@@ -212,16 +219,16 @@ function drawMarkers() {
 function drawTable() {
   const rs = DATA.resorts.filter(r => !onlyPT || r.pt < 3).sort((a, b) => {
     const da = cur(a), db = cur(b);
-    return (db ? db.s : 0) - (da ? da.s : 0) || ((db ? db.w : 0) - (da ? da.w : 0)) || ((db ? db.mS : 0) - (da ? da.mS : 0));
+    return (db ? db.s : 0) - (da ? da.s : 0) || ((db ? dayScore(db) : 0) - (da ? dayScore(da) : 0)) || ((db ? db.mS : 0) - (da ? da.mS : 0));
   });
   let h = `<tr><th class="nm">雪场</th>` + DATA.days.map((d, i) => `<th class="${i === sel ? "dsel" : ""}">${d.label.replace(" ", "<br>")}</th>`).join("") + `</tr>`;
   rs.forEach(r => {
     const best = bestOf(r);
-    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]}">${esc(r.short)}<span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
+    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]}">${esc(r.short)} <span class="stb" style="background:${col(best ? best.s : 3)}" title="单板推荐（只看雪场本身）">单板 ${best ? best.s : ""}★</span><span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
       const d = dayOf(r, i);
       if (!d) return `<td>–</td>`;
       const hl = i === sel || (sel < 0 && d === best);
-      return `<td class="${hl ? "dsel" : ""}">${badge2(d)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${cellTxt(d)}</span></td>`;
+      return `<td class="${hl ? "dsel" : ""}"><span class="wx">${wxTxt(d)}</span>${badge3(d)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${cellTxt(d)}</span></td>`;
     }).join("") + `</tr>`;
   });
   $("#tbl").innerHTML = h;
@@ -252,13 +259,14 @@ function render() { drawDays(); drawFilter(); drawMarkers(); drawTable(); }
 
 function main() {
   $("#sub").textContent = `最后更新：${DATA.updated}（Europe/Berlin，每天自动更新）· 点日期切换地图，悬停或点雪场看 7 天详情`;
-  $("#legend").innerHTML = `<span><b>格式：</b><span class="lgb"><span style="background:${col(4)}">单板推荐★</span><span style="background:${col(3)}">天气适合★</span></span>，地图圆点左边单板、右边天气</span><br>颜色：` + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
+  $("#legend").innerHTML = `<span><b>格式：</b><span class="lgb"><span style="background:${col(4)}">单板推荐</span><span style="background:${col(3.5)}">雪况</span><span style="background:${col(3)}">天气</span></span>，每个 1–5 星；格子上面是天气，地图圆点是天气图标加三个分</span><br>颜色：` + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
     `<span>格子下面是雪道中段当天新雪 cm，红字是下雨 mm</span>`;
   $("#legend2").innerHTML = `公共交通：<span><i></i>德国票全包</span><span><i class="d"></i>德国票到附近，最后一段另付</span><span><i class="n"></i>4 小时以上或要另买票</span><span>地图上名字前有 🚆 的是前两种</span>`;
   const dv = DATA.diverge.length ? `<p class="warn"><b>模型分歧：</b>${DATA.diverge.map(esc).join("<br>")}</p>` : "";
   $("#notes").innerHTML = dv +
-    `<p><b>单板推荐星：</b>一半看雪场本身，一半看当天雪况。雪场本身的单板分来自评论和官方资料（Google 地图、skiresort、schneehoehen、OnTheSnow、snow-forecast、bergfex、World Snowboard Guide 等，共读约 3,300 条），按地形（雪道宽、平路少、压雪好）35%、缆车舒适（拖牵越少越好）30%、规模 20%、人流 15% 算，弹窗里有分项。当天雪况按雪道中段的高度算（不按山顶），从 3 分起：前两天和当天的新雪加分；中段下雨、前一天被雨泡过、山脚下雨、偏暖雪软扣分。</p>` +
-    `<p><b>天气适合滑雪星：</b>只看天气，从 3 分起：晴天、风小加分；下雨、大雪看不清、边滑边下雪、阴天光线平、山顶阵风大（缆车可能停）、很冷扣分。两个分都不含排队、雪崩风险和缆车是否开放。每小时按当时当地的气温分雨和雪：0.3° 以下算雪，1.8° 以上算雨，中间按比例。</p>` +
+    `<p><b>单板推荐星：</b>只看雪场本身，每天都一样。按雪道宽度 30%、平路少 20%、缆车舒适（拖牵越少越好）25%、规模 15%、人流 10% 算，弹窗里有分项。雪道宽度和平路用 OpenStreetMap 的雪道数据和 25 m 精度地形算（宽度取雪道面的中位数；平路是每 200 m 落差不到 8 m 的段）；OSM 数据不全的雪场按评论估计。评论共读约 3,700 条（Google 地图、skiresort、schneehoehen、OnTheSnow、snow-forecast、bergfex、World Snowboard Guide 等）。</p>` +
+    `<p><b>雪况星：</b>按雪道中段的高度算（不按山顶），从 3 分起：前两天和当天的新雪加分；中段下雨、前一天被雨泡过、山脚下雨、偏暖雪软扣分。每小时按当时当地的气温分雨和雪：0.3° 以下算雪，1.8° 以上算雨，中间按比例。</p>` +
+    `<p><b>天气星：</b>从 3 分起：晴天、风小加分；下雨、大雪看不清、边滑边下雪、阴天光线平、山顶阵风大（缆车可能停）、很冷扣分。天气图标按雪道中段白天的云量和降水定：降水 1 mm 以上算雨或雪，两样都有算雨夹雪；没降水时云量 30% 以下算晴，70% 以上算阴。三个分都不含排队、雪崩风险和缆车是否开放。</p>` +
     `<p><b>预报来源：</b>Open-Meteo 的 ECMWF、ICON（德国气象局）和 GFS 三个模型。ICON 能报到的日子用 ECMWF 和 ICON 的平均，之后用 ECMWF 和 GFS 的平均；GFS 和前两个差很多时会在上面写出来。预报读取于 ${esc(DATA.read)}。</p>` +
     `<p><b>公共交通：</b>单程时间和换乘是在 Google 地图上查的，从慕尼黑北（Milbertshofen）工作日早上 7 点出发，到缆车山脚站，2026-12-22 查询。“德国票全包”是一路都能用德国票；“德国票到附近”是火车段能用，最后的本地巴士或上山缆车要另付或靠日票；其余单程 4 小时以上，或要买奥地利火车票。Google 给的路线都先坐公交去 S-Bahn，从总站出发通常能快 1 小时左右。出发前在 DB 或 ÖBB 再查一次。</p>`;
   initMap();
