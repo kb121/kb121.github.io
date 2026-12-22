@@ -16,7 +16,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMa
 header{padding:10px clamp(10px,1.6vw,28px) 6px}
 h1{font-size:clamp(17px,1.4vw,24px);margin:0}
 .sub{color:var(--muted);font-size:12px}
-.wrap{display:grid;grid-template-columns:1fr;gap:10px;padding:0 clamp(8px,1.6vw,28px) 14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 clamp(8px,1.6vw,28px) 14px}
 #map{height:56vh;min-height:320px;border-radius:12px;border:1px solid var(--line);background:#dde5ee}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
@@ -24,6 +24,7 @@ h1{font-size:clamp(17px,1.4vw,24px);margin:0}
 .days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;align-items:center;margin:2px 0 4px}
 .legend i{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
+.side{min-width:0}
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%}
 th,td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
@@ -61,7 +62,9 @@ tr.r:hover td.nm{color:var(--accent)}
   .pin{width:28px;height:19px;font-size:11.5px}
   td.nm,th.nm{max-width:96px}
   .b{min-width:26px;font-size:12px}
-  th,td{padding:4px 2px}
+  th,td{padding:3px 1px}
+  .sn{font-size:10px}
+  .days button{padding:4px 9px;font-size:12px}
 }
 /* wide screens: map beside the table, filling the height */
 @media (min-width:1100px){
@@ -104,6 +107,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const col = s => s >= 4.5 ? "#1a9850" : s >= 4 ? "#66bd63" : s >= 3.5 ? "#a6d96a" : s >= 3 ? "#fee08b" : s >= 2 ? "#fdae61" : "#f46d43";
 const badge = s => `<span class="b" style="background:${col(s)}">${s}★</span>`;
 const snowTxt = d => d.mR >= 2 ? `雨 ${d.mR} mm` : (d.mS >= 1 ? `${d.mS} cm` : "–");
+const cellTxt = d => d.mR >= 2 ? `雨${d.mR}` : (d.mS >= 1 ? `${d.mS}cm` : "–");
 let sel = 0;               // index of selected day, -1 = best of 7 days
 let pinned = null;
 const touch = matchMedia("(hover: none)").matches;
@@ -179,7 +183,7 @@ function drawTable() {
       const d = dayOf(r, i);
       if (!d) return `<td>–</td>`;
       const hl = i === sel || (sel < 0 && d === best);
-      return `<td class="${hl ? "dsel" : ""}">${badge(d.s)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${snowTxt(d)}</span></td>`;
+      return `<td class="${hl ? "dsel" : ""}">${badge(d.s)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${cellTxt(d)}</span></td>`;
     }).join("") + `</tr>`;
   });
   $("#tbl").innerHTML = h;
@@ -204,7 +208,7 @@ function render() { drawDays(); drawMarkers(); drawTable(); }
 function main() {
   $("#sub").textContent = `最后更新：${DATA.updated}（Europe/Berlin，每天自动更新）· 点日期切换地图，悬停或点雪场看 7 天详情`;
   $("#legend").innerHTML = "单板推荐：" + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
-    `<span>格子下面是雪道中段当天新雪，红字是下雨</span>`;
+    `<span>格子下面是雪道中段当天新雪 cm，红字是下雨 mm</span>`;
   const dv = DATA.diverge.length ? `<p class="warn"><b>模型分歧：</b>${DATA.diverge.map(esc).join("<br>")}</p>` : "";
   $("#notes").innerHTML = dv +
     `<p><b>怎么打分：</b>每个雪场按雪道中段的高度打分（弹窗里写了是多少米），不按山顶，所以山顶下雪、中段下雨的日子不会被算成好雪。每小时按当时当地的气温分雨和雪：0.3° 以下算雪，1.8° 以上算雨，中间按比例。3 星起算：前两天的新雪加分、晴天加分；中段下雨、前一天被雨泡过、当天大雪看不清、阴天光线平、阵风大、偏暖都扣分。大雪当天最多 2.5 星。只看天气，不含排队、雪崩风险和缆车是否开放。</p>` +
