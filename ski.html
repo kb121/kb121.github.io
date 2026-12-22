@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>慕尼黑周边雪场 · 未来 7 天单板推荐</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#e2e8f0;--accent:#1f6fd1;--sel:#eaf2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--text:#e6edf5;--muted:#93a1b3;--line:#2a3543;--accent:#6aa8ff;--sel:#1d2a3b}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:10px clamp(10px,1.6vw,28px) 6px}
+h1{font-size:clamp(17px,1.4vw,24px);margin:0}
+.sub{color:var(--muted);font-size:12px}
+.wrap{display:grid;grid-template-columns:1fr;gap:10px;padding:0 clamp(8px,1.6vw,28px) 14px}
+#map{height:56vh;min-height:320px;border-radius:12px;border:1px solid var(--line);background:#dde5ee}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.days button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;align-items:center;margin:2px 0 4px}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}
+th.dsel,td.dsel{background:var(--sel)}
+td.nm,th.nm{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+tr.r{cursor:pointer}
+tr.r:hover td.nm{color:var(--accent)}
+.b{display:inline-block;min-width:30px;padding:1px 4px;border-radius:6px;font-weight:700;color:#1b2430;font-size:13px}
+.sn{display:block;font-size:11px;color:var(--muted)}
+.sn.rain{color:#c0392b}
+.notes{color:var(--muted);font-size:12px}
+.notes p{margin:6px 0}
+.notes b{color:var(--text)}
+.warn{color:#b9770e}
+@media (prefers-color-scheme:dark){.warn{color:#f5b041}.sn.rain{color:#ff7b6b}}
+/* map pins and labels */
+.pin{display:flex;align-items:center;justify-content:center;width:34px;height:22px;border-radius:7px;font-weight:800;font-size:13px;color:#1b2430;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.lbl{background:rgba(255,255,255,.92);border:0;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;color:#1b2430;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.leaflet-tooltip.lbl:before{display:none}
+.lbl small{font-weight:500;color:#44505e}
+.lbl small.rain{color:#c0392b}
+.leaflet-popup-content{margin:10px 12px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;color:#1b2430}
+.pp h3{margin:0 0 2px;font-size:15px}
+.pp .m{color:#5d6b7c;font-size:12px;margin-bottom:6px}
+.pp table{width:100%}
+.pp th,.pp td{padding:3px 3px;border-bottom:1px solid #e2e8f0;font-size:12px}
+.pp th{color:#5d6b7c}
+.pp tr.sel td{background:#eaf2ff}
+.pp td.w{text-align:left;white-space:normal;color:#5d6b7c;font-size:11px;border-bottom:1px solid #e2e8f0;padding-top:0}
+.pp tr.d td{border-bottom:0}
+.pp .rain{color:#c0392b}
+@media (max-width:520px){
+  .leaflet-tooltip.lbl{font-size:10.5px;padding:0 4px}
+  .pin{width:28px;height:19px;font-size:11.5px}
+  td.nm,th.nm{max-width:96px}
+  .b{min-width:26px;font-size:12px}
+  th,td{padding:4px 2px}
+}
+/* wide screens: map beside the table, filling the height */
+@media (min-width:1100px){
+  .wrap{grid-template-columns:minmax(0,1.35fr) minmax(500px,1fr);align-items:start}
+  #map{height:calc(100vh - 78px);min-height:560px;position:sticky;top:8px}
+  .side{max-height:calc(100vh - 78px);overflow:auto}
+}
+@media (min-width:1900px){
+  body{font-size:15px}
+  .wrap{grid-template-columns:minmax(0,1.6fr) minmax(640px,1fr)}
+  .b{min-width:36px;font-size:14px}
+  .sn{font-size:12px}
+}
+@media (min-width:2600px){
+  body{font-size:16px}
+  .wrap{grid-template-columns:minmax(0,1.8fr) minmax(760px,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>慕尼黑周边雪场 · 未来 7 天单板推荐</h1>
+<div class="sub" id="sub"></div>
+</header>
+<div class="wrap">
+<div id="map" role="region" aria-label="雪场地图"></div>
+<div class="side">
+<div class="card">
+<div class="days" id="days"></div>
+<div class="legend" id="legend"></div>
+<div class="tbl"><table id="tbl"></table></div>
+</div>
+<div class="card notes" id="notes" style="margin-top:10px"></div>
+</div>
+</div>
+<script>
+const DATA = {"days":[{"date":"2026-12-22","label":"12-22 周二"},{"date":"2026-12-23","label":"12-23 周三"},{"date":"2026-12-24","label":"12-24 周四"},{"date":"2026-12-25","label":"12-25 周五"},{"date":"2026-12-26","label":"12-26 周六"},{"date":"2026-12-27","label":"12-27 周日"},{"date":"2026-12-28","label":"12-28 周一"}],"resorts":[{"id":"sudelfeld","name":"Sudelfeld","short":"Sudelfeld","lat":47.676,"lon":12.06,"base":800,"mid":1100,"top":1563,"dir":"right","travel":"约 1 小时 55 分，德国票全程有效","days":[{"date":"2026-12-22","s":3.0,"why":"晴；中段最高 3°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-1,"tx":3,"fl":1600,"g":22,"c":10,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":1,"tS":2,"mR":0,"bR":1,"tn":0,"tx":1,"fl":1200,"g":38,"c":99,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段下雨约 18 mm；山顶阵风 89 km/h，缆车可能停；中段最高 3°，下午雪软","mS":4,"tS":22,"mR":18,"bR":18,"tn":2,"tx":3,"fl":1600,"g":89,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段下雨约 12 mm；中段最高 2°，下午雪软","mS":11,"tS":26,"mR":12,"bR":25,"tn":1,"tx":2,"fl":1500,"g":37,"c":99,"gS":9,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":1.0,"why":"雪道中段雨夹雪约 3 mm；中段最高 7°，雪变湿变重","mS":0,"tS":3,"mR":3,"bR":4,"tn":3,"tx":7,"fl":3100,"g":20,"c":47,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":1.5,"why":"雪道中段雨夹雪约 2 mm；山顶阵风 58 km/h","mS":3,"tS":5,"mR":2,"bR":4,"tn":0,"tx":0,"fl":1100,"g":58,"c":88,"gS":6,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 2°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":0,"tx":2,"fl":2200,"g":25,"c":61,"gS":0,"src":"ECMWF+ICON"}]},{"id":"spitzingsee","name":"Spitzingsee","short":"Spitzing","lat":47.665,"lon":11.885,"base":1085,"mid":1300,"top":1580,"dir":"top","travel":"约 1 小时 25 分，德国票全程有效","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 8 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-2,"tx":1,"fl":1400,"g":21,"c":10,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":3,"tS":4,"mR":0,"bR":1,"tn":-1,"tx":0,"fl":1300,"g":40,"c":100,"gS":5,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段下雨约 6 mm；山顶阵风 82 km/h，缆车可能停；中段最高 2°，下午雪软","mS":16,"tS":27,"mR":6,"bR":23,"tn":0,"tx":2,"fl":1500,"g":82,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段下雨约 7 mm；中段最高 2°，下午雪软","mS":21,"tS":29,"mR":7,"bR":19,"tn":0,"tx":2,"fl":1600,"g":40,"c":100,"gS":6,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":1.0,"why":"雪道中段雨夹雪约 4 mm；中段最高 6°，雪变湿变重","mS":0,"tS":3,"mR":4,"bR":4,"tn":2,"tx":6,"fl":3200,"g":20,"c":52,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":2.0,"why":"当天下雪 4 cm；山顶阵风 58 km/h","mS":4,"tS":5,"mR":1,"bR":2,"tn":-2,"tx":-1,"fl":1100,"g":58,"c":88,"gS":11,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.0,"why":"普通压雪道","mS":0,"tS":0,"mR":0,"bR":0,"tn":-1,"tx":1,"fl":2200,"g":25,"c":61,"gS":0,"src":"ECMWF+ICON"}]},{"id":"brauneck","name":"Brauneck (Lenggries)","short":"Brauneck","lat":47.665,"lon":11.525,"base":700,"mid":1300,"top":1712,"dir":"top","travel":"约 1 小时 45 分，德国票全程有效","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 8 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-3,"tx":1,"fl":1600,"g":19,"c":10,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.0,"why":"当天下雪 4 cm；山顶阵风 48 km/h","mS":4,"tS":5,"mR":0,"bR":4,"tn":-2,"tx":-1,"fl":1200,"g":48,"c":100,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段雨夹雪约 3 mm；山脚下雨 25 mm；当天大雪 18 cm，能见度差；山顶阵风 84 km/h，缆车可能停；中段最高 2°，下午雪软","mS":18,"tS":26,"mR":3,"bR":25,"tn":1,"tx":2,"fl":1600,"g":84,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段下雨约 6 mm；中段最高 2°，下午雪软","mS":23,"tS":37,"mR":6,"bR":29,"tn":-1,"tx":2,"fl":1700,"g":37,"c":99,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":1.0,"why":"雪道中段雨夹雪约 3 mm；中段最高 6°，雪变湿变重","mS":0,"tS":3,"mR":3,"bR":3,"tn":1,"tx":6,"fl":3100,"g":20,"c":39,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":2.5,"why":"当天下雪 4 cm","mS":4,"tS":6,"mR":0,"bR":3,"tn":-2,"tx":-1,"fl":1100,"g":43,"c":85,"gS":10,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 2°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-1,"tx":2,"fl":2300,"g":17,"c":69,"gS":0,"src":"ECMWF+ICON"}]},{"id":"garmisch","name":"Garmisch-Classic","short":"Garmisch","lat":47.47,"lon":11.06,"base":708,"mid":1500,"top":2050,"dir":"right","travel":"约 1 小时 20 分，德国票全程有效","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 14 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":0,"fl":1700,"g":24,"c":11,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":3.0,"why":"前两天新雪约 7 cm；阴天，光线平","mS":1,"tS":1,"mR":0,"bR":1,"tn":-2,"tx":-1,"fl":1500,"g":36,"c":100,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段下雨约 9 mm；山顶阵风 82 km/h，缆车可能停；中段最高 2°，下午雪软","mS":15,"tS":32,"mR":9,"bR":24,"tn":0,"tx":2,"fl":1800,"g":82,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段雨夹雪约 3 mm；山脚下雨 20 mm；当天大雪 16 cm，能见度差；中段最高 2°，下午雪软","mS":16,"tS":26,"mR":3,"bR":20,"tn":0,"tx":2,"fl":2000,"g":43,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":3.5,"why":"前两天新雪约 16 cm；晴；中段最高 6°，雪变湿变重","mS":0,"tS":1,"mR":0,"bR":1,"tn":0,"tx":6,"fl":3200,"g":26,"c":22,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 16 cm；山顶阵风 56 km/h","mS":3,"tS":4,"mR":0,"bR":4,"tn":-3,"tx":-2,"fl":1400,"g":56,"c":77,"gS":9,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 4°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":4,"fl":2400,"g":29,"c":52,"gS":0,"src":"ECMWF+ICON"}]},{"id":"zugspitze","name":"Zugspitze 冰川","short":"Zugspitze","lat":47.41,"lon":10.98,"base":2000,"mid":2400,"top":2720,"dir":"bottom","travel":"约 3 小时，德国票到 Grainau，上山靠日票","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 17 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-10,"tx":-6,"fl":1900,"g":23,"c":11,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":3.0,"why":"前两天新雪约 9 cm；阴天，光线平","mS":2,"tS":2,"mR":0,"bR":0,"tn":-8,"tx":-7,"fl":1800,"g":37,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"当天大雪 35 cm，能见度差；山顶阵风 82 km/h，缆车可能停","mS":35,"tS":35,"mR":0,"bR":0,"tn":-5,"tx":-4,"fl":1800,"g":82,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.5,"why":"前两天新雪约 37 cm；当天大雪 27 cm，能见度差","mS":27,"tS":28,"mR":0,"bR":0,"tn":-6,"tx":-4,"fl":1900,"g":43,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":5.0,"why":"前两天新雪约 62 cm；晴","mS":1,"tS":1,"mR":0,"bR":0,"tn":-5,"tx":-1,"fl":3300,"g":26,"c":30,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.0,"why":"前两天新雪约 28 cm；当天下雪 4 cm；山顶阵风 56 km/h","mS":4,"tS":4,"mR":0,"bR":0,"tn":-9,"tx":-7,"fl":1400,"g":56,"c":77,"gS":6,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.0,"why":"普通压雪道","mS":0,"tS":0,"mR":0,"bR":0,"tn":-10,"tx":-2,"fl":2400,"g":29,"c":52,"gS":0,"src":"ECMWF+ICON"}]},{"id":"ehrwald","name":"Ehrwalder Alm","short":"Ehrwald","lat":47.385,"lon":10.935,"base":1100,"mid":1500,"top":1960,"dir":"left","travel":"约 2 小时 40 分，德国票到 Ehrwald","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 12 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":0,"fl":1500,"g":27,"c":12,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-2,"tx":-1,"fl":1400,"g":31,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段雨夹雪约 2 mm；山脚下雨 21 mm；当天大雪 21 cm，能见度差；山顶阵风 82 km/h，缆车可能停","mS":21,"tS":30,"mR":2,"bR":21,"tn":0,"tx":2,"fl":1800,"g":82,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.0,"why":"前两天新雪约 22 cm；山脚下雨 17 mm；当天大雪 17 cm，能见度差；中段最高 2°，下午雪软","mS":17,"tS":24,"mR":2,"bR":17,"tn":0,"tx":2,"fl":2000,"g":43,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":4.0,"why":"前两天新雪约 38 cm；晴；中段最高 5°，雪变湿变重","mS":0,"tS":0,"mR":0,"bR":0,"tn":0,"tx":5,"fl":3500,"g":26,"c":32,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 17 cm；山顶阵风 53 km/h","mS":3,"tS":4,"mR":0,"bR":2,"tn":-3,"tx":-2,"fl":1400,"g":53,"c":77,"gS":6,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 4°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":4,"fl":2400,"g":28,"c":52,"gS":0,"src":"ECMWF+ICON"}]},{"id":"fellhorn","name":"Fellhorn / Kanzelwand","short":"Fellhorn","lat":47.355,"lon":10.22,"base":920,"mid":1500,"top":2037,"dir":"left","travel":"约 3 小时到 3 小时 20 分","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 16 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-6,"tx":1,"fl":1600,"g":17,"c":31,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":2,"tS":3,"mR":0,"bR":2,"tn":-2,"tx":-1,"fl":1400,"g":31,"c":100,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段雨夹雪约 3 mm；山脚下雨 22 mm；当天大雪 24 cm，能见度差；山顶阵风 66 km/h，缆车可能停；中段最高 2°，下午雪软","mS":24,"tS":38,"mR":3,"bR":22,"tn":0,"tx":2,"fl":1700,"g":66,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段下雨约 5 mm；中段最高 3°，下午雪软","mS":18,"tS":30,"mR":5,"bR":16,"tn":0,"tx":3,"fl":1900,"g":30,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":1.5,"why":"前一天被雨泡过，没冻住；晴；中段最高 8°，雪变湿变重","mS":0,"tS":1,"mR":1,"bR":0,"tn":4,"tx":8,"fl":3500,"g":22,"c":17,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":2.5,"why":"当天下雪 5 cm","mS":5,"tS":4,"mR":0,"bR":5,"tn":-4,"tx":-2,"fl":1300,"g":41,"c":94,"gS":15,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.0,"why":"中段最高 5°，雪变湿变重","mS":0,"tS":1,"mR":0,"bR":0,"tn":1,"tx":5,"fl":2300,"g":19,"c":43,"gS":0,"src":"ECMWF+ICON"}]},{"id":"kitzski","name":"KitzSki (Kitzbühel)","short":"KitzSki","lat":47.43,"lon":12.35,"base":800,"mid":1300,"top":2000,"dir":"right","travel":"KitzSkiXpress 大巴约 2 小时 45 分","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 14 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":0,"fl":1600,"g":21,"c":6,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":1,"tS":4,"mR":0,"bR":1,"tn":-1,"tx":-1,"fl":1300,"g":26,"c":98,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"雪道中段下雨约 8 mm；山顶阵风 62 km/h，缆车可能停","mS":15,"tS":36,"mR":8,"bR":26,"tn":0,"tx":1,"fl":1500,"g":62,"c":100,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.0,"why":"雪道中段雨夹雪约 3 mm；山脚下雨 22 mm；当天大雪 19 cm，能见度差","mS":19,"tS":33,"mR":3,"bR":22,"tn":-1,"tx":0,"fl":1500,"g":42,"c":100,"gS":7,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":3.0,"why":"前两天新雪约 19 cm；中段最高 5°，雪变湿变重","mS":0,"tS":1,"mR":1,"bR":1,"tn":0,"tx":5,"fl":2700,"g":22,"c":40,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 19 cm；山顶阵风 47 km/h","mS":3,"tS":4,"mR":0,"bR":2,"tn":-2,"tx":-1,"fl":1300,"g":47,"c":84,"gS":10,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 3°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-2,"tx":3,"fl":2200,"g":28,"c":35,"gS":0,"src":"ECMWF+ICON"}]},{"id":"ischgl","name":"Ischgl (Silvretta Arena)","short":"Ischgl","lat":46.99,"lon":10.29,"base":1377,"mid":2200,"top":2872,"dir":"bottom","travel":"约 4 小时（估计：火车到 Landeck 再坐巴士）","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 19 cm","mS":0,"tS":0,"mR":0,"bR":0,"tn":-10,"tx":-6,"fl":1800,"g":24,"c":45,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":3.0,"why":"前两天新雪约 7 cm；阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-8,"tx":-5,"fl":1700,"g":31,"c":99,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"山脚下雨 15 mm；当天大雪 40 cm，能见度差；山顶阵风 60 km/h，缆车可能停","mS":40,"tS":44,"mR":0,"bR":15,"tn":-4,"tx":-3,"fl":1900,"g":60,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.5,"why":"前两天新雪约 41 cm；山脚下雨 13 mm；当天大雪 25 cm，能见度差","mS":25,"tS":28,"mR":0,"bR":13,"tn":-3,"tx":0,"fl":2000,"g":44,"c":98,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":4.5,"why":"前两天新雪约 65 cm；晴；中段最高 4°，下午雪软","mS":0,"tS":1,"mR":0,"bR":0,"tn":-2,"tx":4,"fl":3500,"g":30,"c":28,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.0,"why":"前两天新雪约 25 cm；阴天，光线平；山顶阵风 47 km/h","mS":2,"tS":2,"mR":0,"bR":0,"tn":-8,"tx":-6,"fl":1800,"g":47,"c":93,"gS":4,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":1,"tS":1,"mR":0,"bR":0,"tn":-3,"tx":1,"fl":2200,"g":24,"c":32,"gS":0,"src":"ECMWF+ICON"}]},{"id":"kappl","name":"Kappl","short":"Kappl","lat":47.05,"lon":10.38,"base":1250,"mid":1900,"top":2690,"dir":"top","travel":"约 3 小时 45 分（估计：火车到 Landeck 再坐巴士）","days":[{"date":"2026-12-22","s":4.0,"why":"前两天新雪约 12 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-8,"tx":-4,"fl":1600,"g":28,"c":33,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":0,"tS":0,"mR":0,"bR":0,"tn":-7,"tx":-4,"fl":1600,"g":24,"c":99,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"山脚下雨 24 mm；当天大雪 30 cm，能见度差；山顶阵风 53 km/h","mS":30,"tS":41,"mR":0,"bR":24,"tn":-2,"tx":0,"fl":1800,"g":53,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.5,"why":"前两天新雪约 30 cm；山脚下雨 13 mm；当天大雪 20 cm，能见度差","mS":20,"tS":26,"mR":0,"bR":13,"tn":-2,"tx":1,"fl":1900,"g":40,"c":99,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":4.0,"why":"前两天新雪约 50 cm；晴；中段最高 4°，雪变湿变重","mS":0,"tS":1,"mR":0,"bR":0,"tn":-2,"tx":4,"fl":3500,"g":26,"c":33,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 20 cm；阴天，光线平","mS":2,"tS":2,"mR":0,"bR":1,"tn":-6,"tx":-3,"fl":1800,"g":38,"c":91,"gS":5,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":2.5,"why":"中段最高 2°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":2,"fl":2200,"g":31,"c":39,"gS":0,"src":"ECMWF+ICON"}]},{"id":"stubai","name":"Stubai 冰川","short":"Stubai","lat":46.99,"lon":11.12,"base":1750,"mid":2600,"top":3210,"dir":"right","travel":"约 3 小时 30 分（估计：火车到 Innsbruck 再坐 590–594 路巴士）","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 20 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-11,"tx":-8,"fl":2000,"g":22,"c":17,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-12,"tx":-8,"fl":2000,"g":40,"c":97,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"当天大雪 53 cm，能见度差；山顶阵风 66 km/h，缆车可能停","mS":53,"tS":53,"mR":0,"bR":0,"tn":-6,"tx":-6,"fl":2300,"g":66,"c":100,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.5,"why":"前两天新雪约 54 cm；山脚下雨 5 mm；当天大雪 36 cm，能见度差；山顶阵风 61 km/h，缆车可能停","mS":36,"tS":37,"mR":0,"bR":5,"tn":-5,"tx":-3,"fl":2400,"g":61,"c":99,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":5.0,"why":"前两天新雪约 90 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":0,"fl":3100,"g":42,"c":34,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":4.0,"why":"前两天新雪约 37 cm；山顶阵风 58 km/h","mS":1,"tS":1,"mR":0,"bR":0,"tn":-10,"tx":-8,"fl":1900,"g":58,"c":84,"gS":5,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-6,"tx":-1,"fl":2300,"g":31,"c":16,"gS":0,"src":"ECMWF+ICON"}]},{"id":"hintertux","name":"Hintertux 冰川","short":"Hintertux","lat":47.07,"lon":11.68,"base":1500,"mid":2600,"top":3250,"dir":"right","travel":"约 3 小时 45 分（估计：火车到 Jenbach，换 Zillertalbahn 和巴士）","days":[{"date":"2026-12-22","s":5.0,"why":"前两天新雪约 36 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-10,"tx":-8,"fl":2000,"g":24,"c":23,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-10,"tx":-8,"fl":2000,"g":36,"c":93,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"当天大雪 50 cm，能见度差；山顶阵风 72 km/h，缆车可能停","mS":50,"tS":51,"mR":0,"bR":1,"tn":-7,"tx":-5,"fl":2100,"g":72,"c":100,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.0,"why":"前两天新雪约 51 cm；当天大雪 32 cm，能见度差；山顶阵风 74 km/h，缆车可能停","mS":32,"tS":33,"mR":0,"bR":3,"tn":-6,"tx":-4,"fl":2200,"g":74,"c":99,"gS":8,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":4.5,"why":"前两天新雪约 83 cm；晴；山顶阵风 55 km/h","mS":2,"tS":2,"mR":0,"bR":2,"tn":-2,"tx":1,"fl":2900,"g":55,"c":28,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":4.0,"why":"前两天新雪约 34 cm；山顶阵风 54 km/h","mS":3,"tS":3,"mR":0,"bR":0,"tn":-10,"tx":-7,"fl":1800,"g":54,"c":82,"gS":5,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-4,"tx":-1,"fl":2300,"g":29,"c":29,"gS":0,"src":"ECMWF+ICON"}]},{"id":"kaunertal","name":"Kaunertal 冰川","short":"Kaunertal","lat":46.87,"lon":10.73,"base":2150,"mid":2700,"top":3108,"dir":"left","travel":"4 小时 30 分以上（估计，不适合当天往返）","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 21 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-11,"tx":-9,"fl":2100,"g":16,"c":9,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":0,"tS":0,"mR":0,"bR":0,"tn":-12,"tx":-9,"fl":1900,"g":28,"c":91,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"当天大雪 41 cm，能见度差；山顶阵风 67 km/h，缆车可能停","mS":41,"tS":44,"mR":0,"bR":0,"tn":-8,"tx":-6,"fl":2200,"g":67,"c":100,"gS":1,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.0,"why":"前两天新雪约 41 cm；当天大雪 28 cm，能见度差；山顶阵风 69 km/h，缆车可能停","mS":28,"tS":31,"mR":0,"bR":1,"tn":-4,"tx":-2,"fl":2400,"g":69,"c":99,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":5.0,"why":"前两天新雪约 70 cm；晴","mS":0,"tS":1,"mR":0,"bR":0,"tn":-2,"tx":1,"fl":3100,"g":41,"c":35,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 29 cm；山顶阵风 57 km/h","mS":1,"tS":1,"mR":0,"bR":0,"tn":-11,"tx":-8,"fl":2200,"g":57,"c":89,"gS":4,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":1,"tS":1,"mR":0,"bR":0,"tn":-3,"tx":-1,"fl":2600,"g":32,"c":12,"gS":0,"src":"ECMWF+ICON"}]},{"id":"pitztal","name":"Pitztal 冰川","short":"Pitztal","lat":46.92,"lon":10.87,"base":1640,"mid":2850,"top":3440,"dir":"bottom","travel":"约 4 小时 15 分（估计：火车到 Imst 再坐巴士）","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 22 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-12,"tx":-9,"fl":2200,"g":17,"c":1,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":3.0,"why":"前两天新雪约 8 cm；阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-13,"tx":-10,"fl":2100,"g":30,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"当天大雪 41 cm，能见度差；山顶阵风 62 km/h，缆车可能停","mS":41,"tS":41,"mR":0,"bR":2,"tn":-8,"tx":-7,"fl":2400,"g":62,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":2.5,"why":"前两天新雪约 42 cm；山脚下雨 6 mm；当天大雪 33 cm，能见度差；山顶阵风 58 km/h","mS":33,"tS":33,"mR":0,"bR":6,"tn":-7,"tx":-4,"fl":2600,"g":58,"c":100,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":5.0,"why":"前两天新雪约 74 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-5,"tx":0,"fl":3200,"g":38,"c":34,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":3.5,"why":"前两天新雪约 33 cm；阴天，光线平；山顶阵风 47 km/h","mS":1,"tS":1,"mR":0,"bR":0,"tn":-12,"tx":-9,"fl":2200,"g":47,"c":96,"gS":4,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":1,"tS":1,"mR":0,"bR":0,"tn":-6,"tx":-2,"fl":2600,"g":30,"c":11,"gS":0,"src":"ECMWF+ICON"}]},{"id":"soelden","name":"Sölden","short":"Sölden","lat":46.97,"lon":11.0,"base":1350,"mid":2400,"top":3340,"dir":"bottom","travel":"约 3 小时 45 分（估计：火车到 Ötztal 再坐巴士）","days":[{"date":"2026-12-22","s":4.5,"why":"前两天新雪约 17 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-10,"tx":-7,"fl":1900,"g":21,"c":17,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":3.0,"why":"前两天新雪约 7 cm；阴天，光线平","mS":1,"tS":1,"mR":0,"bR":0,"tn":-10,"tx":-7,"fl":1900,"g":33,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"山脚下雨 23 mm；当天大雪 43 cm，能见度差；山顶阵风 66 km/h，缆车可能停","mS":43,"tS":53,"mR":0,"bR":23,"tn":-5,"tx":-5,"fl":2100,"g":66,"c":100,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.5,"why":"前两天新雪约 44 cm；山脚下雨 25 mm；当天大雪 34 cm，能见度差；山顶阵风 61 km/h，缆车可能停","mS":34,"tS":37,"mR":0,"bR":25,"tn":-4,"tx":-2,"fl":2300,"g":61,"c":100,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":4.0,"why":"前两天新雪约 76 cm；中段最高 2°，下午雪软","mS":0,"tS":0,"mR":0,"bR":0,"tn":-3,"tx":2,"fl":3100,"g":42,"c":41,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":4.0,"why":"前两天新雪约 34 cm；山顶阵风 58 km/h","mS":1,"tS":1,"mR":0,"bR":0,"tn":-9,"tx":-7,"fl":1900,"g":58,"c":83,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":3.5,"why":"晴","mS":0,"tS":1,"mR":0,"bR":0,"tn":-4,"tx":0,"fl":2200,"g":30,"c":27,"gS":0,"src":"ECMWF+ICON"}]},{"id":"kitzsteinhorn","name":"Kitzsteinhorn 冰川","short":"Kitzsteinhorn","lat":47.19,"lon":12.69,"base":911,"mid":2300,"top":3029,"dir":"right","travel":"约 3 小时 30 分（估计：火车到 Zell am See 再坐巴士）","days":[{"date":"2026-12-22","s":5.0,"why":"前两天新雪约 34 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-8,"tx":-6,"fl":2000,"g":27,"c":7,"gS":0,"src":"ECMWF+ICON"},{"date":"2026-12-23","s":2.5,"why":"阴天，光线平","mS":3,"tS":3,"mR":0,"bR":1,"tn":-7,"tx":-6,"fl":1900,"g":35,"c":93,"gS":2,"src":"ECMWF+ICON"},{"date":"2026-12-24","s":1.0,"why":"山脚下雨 38 mm；当天大雪 56 cm，能见度差；山顶阵风 90 km/h，缆车可能停","mS":56,"tS":64,"mR":0,"bR":38,"tn":-5,"tx":-3,"fl":1900,"g":90,"c":100,"gS":7,"src":"ECMWF+ICON"},{"date":"2026-12-25","s":1.5,"why":"前两天新雪约 58 cm；山脚下雨 29 mm；当天大雪 37 cm，能见度差；山顶阵风 96 km/h，缆车可能停","mS":37,"tS":42,"mR":0,"bR":29,"tn":-4,"tx":-2,"fl":1900,"g":96,"c":99,"gS":23,"src":"ECMWF+ICON"},{"date":"2026-12-26","s":3.0,"why":"前两天新雪约 92 cm；晴；山顶阵风 62 km/h，缆车可能停；中段最高 2°，下午雪软","mS":2,"tS":4,"mR":0,"bR":2,"tn":-1,"tx":2,"fl":2600,"g":62,"c":31,"gS":3,"src":"ECMWF+ICON"},{"date":"2026-12-27","s":2.5,"why":"前两天新雪约 39 cm；当天下雪 5 cm；山顶阵风 67 km/h，缆车可能停","mS":5,"tS":4,"mR":0,"bR":2,"tn":-9,"tx":-6,"fl":1700,"g":67,"c":84,"gS":11,"src":"ECMWF+ICON"},{"date":"2026-12-28","s":4.0,"why":"前两天新雪约 7 cm；晴","mS":0,"tS":0,"mR":0,"bR":0,"tn":-3,"tx":0,"fl":2200,"g":37,"c":28,"gS":0,"src":"ECMWF+ICON"}]}],"diverge":["12-24 周四：16 个雪场的雪道中段，ECMWF 和 ICON 平均约 29 mm 降水，GFS 约 0 mm。星级按 ECMWF 和 ICON 算，这天的雪量不确定。","12-25 周五：15 个雪场的雪道中段，ECMWF 和 ICON 平均约 25 mm 降水，GFS 约 2 mm。星级按 ECMWF 和 ICON 算，这天的雪量不确定。"],"updated":"2026-12-22 06:51","read":"2026-12-22 06:51"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const col = s => s >= 4.5 ? "#1a9850" : s >= 4 ? "#66bd63" : s >= 3.5 ? "#a6d96a" : s >= 3 ? "#fee08b" : s >= 2 ? "#fdae61" : "#f46d43";
+const badge = s => `<span class="b" style="background:${col(s)}">${s}★</span>`;
+const snowTxt = d => d.mR >= 2 ? `雨 ${d.mR} mm` : (d.mS >= 1 ? `${d.mS} cm` : "–");
+let sel = 0;               // index of selected day, -1 = best of 7 days
+let pinned = null;
+const touch = matchMedia("(hover: none)").matches;
+
+function dayOf(r, i) { return r.days.find(d => d.date === DATA.days[i].date); }
+function bestOf(r) { return r.days.reduce((a, d) => (!a || d.s > a.s) ? d : a, null); }
+function cur(r) { return sel < 0 ? bestOf(r) : dayOf(r, sel); }
+
+function popupHtml(r) {
+  const rows = DATA.days.map((dd, i) => {
+    const d = dayOf(r, i); if (!d) return "";
+    const isSel = sel < 0 ? d === bestOf(r) : i === sel;
+    const rain = d.mR >= 1 ? `<span class="rain">${d.mR}</span>` : "–";
+    return `<tr class="d${isSel ? " sel" : ""}"><td>${dd.label}</td><td>${badge(d.s)}</td><td>${d.mS || "–"}</td><td>${d.tS || "–"}</td><td>${rain}</td><td>${d.tn}~${d.tx}°</td></tr>` +
+           `<tr${isSel ? ' class="sel"' : ""}><td class="w" colspan="6">${esc(d.why)}${d.fl ? ` · 零度线约 ${d.fl} m` : ""}${d.gS != null && d.src === "ECMWF+ICON" && Math.abs(d.gS - d.mS) >= 10 ? ` · <span class="rain">GFS 只算出 ${d.gS} cm 雪</span>` : ""}</td></tr>`;
+  }).join("");
+  return `<div class="pp"><h3>${esc(r.name)}</h3><div class="m">雪道 ${r.base}–${r.top} m · 按 ${r.mid} m 中段打分<br>慕尼黑过去：${esc(r.travel)}</div>` +
+    `<table><tr><th>日期</th><th>推荐</th><th>中段新雪<br>cm</th><th>山顶新雪<br>cm</th><th>中段雨<br>mm</th><th>中段气温</th></tr>${rows}</table></div>`;
+}
+
+let map, markers = {};
+function initMap() {
+  map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: true, tap: true });
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const carto = L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark ? "dark_all" : "voyager"}/{z}/{x}/{y}{r}.png`,
+    { maxZoom: 18, subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' });
+  const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    { maxZoom: 17, subdomains: "abc", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
+  carto.addTo(map);
+  L.control.layers({ "街道底图": carto, "地形底图": topo }, null, { position: "topright" }).addTo(map);
+  const munich = L.circleMarker([48.137, 11.575], { radius: 5, color: "#1f6fd1", fillOpacity: 1 }).addTo(map);
+  munich.bindTooltip("慕尼黑", { permanent: true, direction: "right", className: "lbl" });
+  DATA.resorts.forEach(r => {
+    const m = L.marker([r.lat, r.lon], { riseOnHover: true, keyboard: true, title: r.name });
+    m.bindPopup("", { maxWidth: 380, minWidth: 260, autoPan: touch, autoPanPadding: [10, 10] });
+    m.on("popupopen", () => m.setPopupContent(popupHtml(r)));
+    if (!touch) {
+      m.on("mouseover", () => { if (!pinned) m.openPopup(); });
+      m.on("mouseout", () => { if (pinned !== m) m.closePopup(); });
+    }
+    m.on("click", () => { pinned = m; m.openPopup(); });
+    m.addTo(map);
+    markers[r.id] = m;
+  });
+  map.on("popupclose", e => { if (pinned && e.popup === pinned.getPopup()) pinned = null; });
+  const pts = DATA.resorts.map(r => [r.lat, r.lon]).concat([[48.137, 11.575]]);
+  map.fitBounds(pts, { padding: [24, 24] });
+  window.addEventListener("resize", () => map.invalidateSize());
+}
+
+function drawMarkers() {
+  DATA.resorts.forEach(r => {
+    const m = markers[r.id], d = cur(r);
+    if (!d) return;
+    m.setIcon(L.divIcon({ className: "", iconSize: [34, 22], iconAnchor: [17, 11],
+      html: `<div class="pin" style="background:${col(d.s)}">${d.s}</div>` }));
+    const extra = sel < 0 ? `<small>${d.date.slice(5)}</small>` :
+      `<small class="${d.mR >= 2 ? "rain" : ""}">${snowTxt(d)}</small>`;
+    m.unbindTooltip();
+    m.bindTooltip(`${esc(r.short)} ${extra}`, { permanent: true, direction: r.dir, offset: r.dir === "left" ? [-16, 0] : r.dir === "right" ? [16, 0] : r.dir === "top" ? [0, -10] : [0, 10], className: "lbl", interactive: false });
+    if (m.isPopupOpen()) m.setPopupContent(popupHtml(r));
+  });
+}
+
+function drawTable() {
+  const rs = DATA.resorts.slice().sort((a, b) => {
+    const da = cur(a), db = cur(b);
+    return (db ? db.s : 0) - (da ? da.s : 0) || ((db ? db.mS : 0) - (da ? da.mS : 0));
+  });
+  let h = `<tr><th class="nm">雪场</th>` + DATA.days.map((d, i) => `<th class="${i === sel ? "dsel" : ""}">${d.label.replace(" ", "<br>")}</th>`).join("") + `</tr>`;
+  rs.forEach(r => {
+    const best = bestOf(r);
+    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)}">${esc(r.short)}</td>` + DATA.days.map((dd, i) => {
+      const d = dayOf(r, i);
+      if (!d) return `<td>–</td>`;
+      const hl = i === sel || (sel < 0 && d === best);
+      return `<td class="${hl ? "dsel" : ""}">${badge(d.s)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${snowTxt(d)}</span></td>`;
+    }).join("") + `</tr>`;
+  });
+  $("#tbl").innerHTML = h;
+  document.querySelectorAll("tr.r").forEach(tr => tr.addEventListener("click", () => {
+    const r = DATA.resorts.find(x => x.id === tr.dataset.id), m = markers[r.id];
+    pinned = m;
+    map.flyTo([r.lat, r.lon], Math.max(map.getZoom(), 9), { duration: 0.6 });
+    map.once("moveend", () => m.openPopup());
+    if (window.innerWidth < 1100) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
+function drawDays() {
+  const b = DATA.days.map((d, i) => `<button data-i="${i}" class="${i === sel ? "on" : ""}">${i === 0 ? "今天 " : ""}${d.label}</button>`).join("") +
+    `<button data-i="-1" class="${sel < 0 ? "on" : ""}">7 天里最好</button>`;
+  $("#days").innerHTML = b;
+  $("#days").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { sel = +x.dataset.i; render(); }));
+}
+
+function render() { drawDays(); drawMarkers(); drawTable(); }
+
+function main() {
+  $("#sub").textContent = `最后更新：${DATA.updated}（Europe/Berlin，每天自动更新）· 点日期切换地图，悬停或点雪场看 7 天详情`;
+  $("#legend").innerHTML = "单板推荐：" + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
+    `<span>格子下面是雪道中段当天新雪，红字是下雨</span>`;
+  const dv = DATA.diverge.length ? `<p class="warn"><b>模型分歧：</b>${DATA.diverge.map(esc).join("<br>")}</p>` : "";
+  $("#notes").innerHTML = dv +
+    `<p><b>怎么打分：</b>每个雪场按雪道中段的高度打分（弹窗里写了是多少米），不按山顶，所以山顶下雪、中段下雨的日子不会被算成好雪。每小时按当时当地的气温分雨和雪：0.3° 以下算雪，1.8° 以上算雨，中间按比例。3 星起算：前两天的新雪加分、晴天加分；中段下雨、前一天被雨泡过、当天大雪看不清、阴天光线平、阵风大、偏暖都扣分。大雪当天最多 2.5 星。只看天气，不含排队、雪崩风险和缆车是否开放。</p>` +
+    `<p><b>预报来源：</b>Open-Meteo 的 ECMWF、ICON（德国气象局）和 GFS 三个模型。ICON 能报到的日子用 ECMWF 和 ICON 的平均，之后用 ECMWF 和 GFS 的平均；GFS 和前两个差很多时会在上面写出来。预报读取于 ${esc(DATA.read)}。交通时间里写“估计”的没查时刻表，出发前在 DB 或 ÖBB 查。</p>`;
+  initMap();
+  render();
+}
+if (DATA) main(); else document.body.insertAdjacentHTML("beforeend", "<p style='padding:20px'>还没有数据。</p>");
+</script>
+</body>
+</html>
