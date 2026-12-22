@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>慕尼黑周边雪场 · 未来 7 天单板推荐</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#e2e8f0;--accent:#1f6fd1;--sel:#eaf2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--text:#e6edf5;--muted:#93a1b3;--line:#2a3543;--accent:#6aa8ff;--sel:#1d2a3b}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:10px clamp(10px,1.6vw,28px) 6px}
+h1{font-size:clamp(17px,1.4vw,24px);margin:0}
+.sub{color:var(--muted);font-size:12px}
+.wrap{display:grid;grid-template-columns:1fr;gap:10px;padding:0 clamp(8px,1.6vw,28px) 14px}
+#map{height:56vh;min-height:320px;border-radius:12px;border:1px solid var(--line);background:#dde5ee}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.days button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;align-items:center;margin:2px 0 4px}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}
+th.dsel,td.dsel{background:var(--sel)}
+td.nm,th.nm{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+tr.r{cursor:pointer}
+tr.r:hover td.nm{color:var(--accent)}
+.b{display:inline-block;min-width:30px;padding:1px 4px;border-radius:6px;font-weight:700;color:#1b2430;font-size:13px}
+.sn{display:block;font-size:11px;color:var(--muted)}
+.sn.rain{color:#c0392b}
+.notes{color:var(--muted);font-size:12px}
+.notes p{margin:6px 0}
+.notes b{color:var(--text)}
+.warn{color:#b9770e}
+@media (prefers-color-scheme:dark){.warn{color:#f5b041}.sn.rain{color:#ff7b6b}}
+/* map pins and labels */
+.pin{display:flex;align-items:center;justify-content:center;width:34px;height:22px;border-radius:7px;font-weight:800;font-size:13px;color:#1b2430;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leaflet-tooltip.lbl{background:rgba(255,255,255,.92);border:0;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;color:#1b2430;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.leaflet-tooltip.lbl:before{display:none}
+.lbl small{font-weight:500;color:#44505e}
+.lbl small.rain{color:#c0392b}
+.leaflet-popup-content{margin:10px 12px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;color:#1b2430}
+.pp h3{margin:0 0 2px;font-size:15px}
+.pp .m{color:#5d6b7c;font-size:12px;margin-bottom:6px}
+.pp table{width:100%}
+.pp th,.pp td{padding:3px 3px;border-bottom:1px solid #e2e8f0;font-size:12px}
+.pp th{color:#5d6b7c}
+.pp tr.sel td{background:#eaf2ff}
+.pp td.w{text-align:left;white-space:normal;color:#5d6b7c;font-size:11px;border-bottom:1px solid #e2e8f0;padding-top:0}
+.pp tr.d td{border-bottom:0}
+.pp .rain{color:#c0392b}
+@media (max-width:520px){
+  .leaflet-tooltip.lbl{font-size:10.5px;padding:0 4px}
+  .pin{width:28px;height:19px;font-size:11.5px}
+  td.nm,th.nm{max-width:96px}
+  .b{min-width:26px;font-size:12px}
+  th,td{padding:4px 2px}
+}
+/* wide screens: map beside the table, filling the height */
+@media (min-width:1100px){
+  .wrap{grid-template-columns:minmax(0,1.35fr) minmax(500px,1fr);align-items:start}
+  #map{height:calc(100vh - 78px);min-height:560px;position:sticky;top:8px}
+  .side{max-height:calc(100vh - 78px);overflow:auto}
+}
+@media (min-width:1900px){
+  body{font-size:15px}
+  .wrap{grid-template-columns:minmax(0,1.6fr) minmax(640px,1fr)}
+  .b{min-width:36px;font-size:14px}
+  .sn{font-size:12px}
+}
+@media (min-width:2600px){
+  body{font-size:16px}
+  .wrap{grid-template-columns:minmax(0,1.8fr) minmax(760px,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>慕尼黑周边雪场 · 未来 7 天单板推荐</h1>
+<div class="sub" id="sub"></div>
+</header>
+<div class="wrap">
+<div id="map" role="region" aria-label="雪场地图"></div>
+<div class="side">
+<div class="card">
+<div class="days" id="days"></div>
+<div class="legend" id="legend"></div>
+<div class="tbl"><table id="tbl"></table></div>
+</div>
+<div class="card notes" id="notes" style="margin-top:10px"></div>
+</div>
+</div>
+<script>
+const DATA = /*DATA*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const col = s => s >= 4.5 ? "#1a9850" : s >= 4 ? "#66bd63" : s >= 3.5 ? "#a6d96a" : s >= 3 ? "#fee08b" : s >= 2 ? "#fdae61" : "#f46d43";
+const badge = s => `<span class="b" style="background:${col(s)}">${s}★</span>`;
+const snowTxt = d => d.mR >= 2 ? `雨 ${d.mR} mm` : (d.mS >= 1 ? `${d.mS} cm` : "–");
+let sel = 0;               // index of selected day, -1 = best of 7 days
+let pinned = null;
+const touch = matchMedia("(hover: none)").matches;
+
+function dayOf(r, i) { return r.days.find(d => d.date === DATA.days[i].date); }
+function bestOf(r) { return r.days.reduce((a, d) => (!a || d.s > a.s) ? d : a, null); }
+function cur(r) { return sel < 0 ? bestOf(r) : dayOf(r, sel); }
+
+function popupHtml(r) {
+  const rows = DATA.days.map((dd, i) => {
+    const d = dayOf(r, i); if (!d) return "";
+    const isSel = sel < 0 ? d === bestOf(r) : i === sel;
+    const rain = d.mR >= 1 ? `<span class="rain">${d.mR}</span>` : "–";
+    return `<tr class="d${isSel ? " sel" : ""}"><td>${dd.label}</td><td>${badge(d.s)}</td><td>${d.mS || "–"}</td><td>${d.tS || "–"}</td><td>${rain}</td><td>${d.tn}~${d.tx}°</td></tr>` +
+           `<tr${isSel ? ' class="sel"' : ""}><td class="w" colspan="6">${esc(d.why)}${d.fl ? ` · 零度线约 ${d.fl} m` : ""}${d.gS != null && d.src === "ECMWF+ICON" && Math.abs(d.gS - d.mS) >= 10 ? ` · <span class="rain">GFS 只算出 ${d.gS} cm 雪</span>` : ""}</td></tr>`;
+  }).join("");
+  return `<div class="pp"><h3>${esc(r.name)}</h3><div class="m">雪道 ${r.base}–${r.top} m · 按 ${r.mid} m 中段打分<br>慕尼黑过去：${esc(r.travel)}</div>` +
+    `<table><tr><th>日期</th><th>推荐</th><th>中段新雪<br>cm</th><th>山顶新雪<br>cm</th><th>中段雨<br>mm</th><th>中段气温</th></tr>${rows}</table></div>`;
+}
+
+let map, markers = {};
+function initMap() {
+  map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: true, tap: true });
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const carto = L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark ? "dark_all" : "voyager"}/{z}/{x}/{y}{r}.png`,
+    { maxZoom: 18, subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' });
+  const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    { maxZoom: 17, subdomains: "abc", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
+  carto.addTo(map);
+  L.control.layers({ "街道底图": carto, "地形底图": topo }, null, { position: "topright" }).addTo(map);
+  const munich = L.circleMarker([48.137, 11.575], { radius: 5, color: "#1f6fd1", fillOpacity: 1 }).addTo(map);
+  munich.bindTooltip("慕尼黑", { permanent: true, direction: "right", className: "lbl" });
+  DATA.resorts.forEach(r => {
+    const m = L.marker([r.lat, r.lon], { riseOnHover: true, keyboard: true, title: r.name });
+    m.bindPopup("", { maxWidth: 380, minWidth: 260, autoPan: touch, autoPanPadding: [10, 10] });
+    m.on("popupopen", () => m.setPopupContent(popupHtml(r)));
+    if (!touch) {
+      m.on("mouseover", () => { if (!pinned) m.openPopup(); });
+      m.on("mouseout", () => { if (pinned !== m) m.closePopup(); });
+    }
+    m.on("click", () => { pinned = m; m.openPopup(); });
+    m.addTo(map);
+    markers[r.id] = m;
+  });
+  map.on("popupclose", e => { if (pinned && e.popup === pinned.getPopup()) pinned = null; });
+  const pts = DATA.resorts.map(r => [r.lat, r.lon]).concat([[48.137, 11.575]]);
+  map.fitBounds(pts, { padding: [24, 24] });
+  window.addEventListener("resize", () => map.invalidateSize());
+}
+
+function drawMarkers() {
+  DATA.resorts.forEach(r => {
+    const m = markers[r.id], d = cur(r);
+    if (!d) return;
+    m.setIcon(L.divIcon({ className: "", iconSize: [34, 22], iconAnchor: [17, 11],
+      html: `<div class="pin" style="background:${col(d.s)}">${d.s}</div>` }));
+    const extra = sel < 0 ? `<small>${d.date.slice(5)}</small>` :
+      `<small class="${d.mR >= 2 ? "rain" : ""}">${snowTxt(d)}</small>`;
+    m.unbindTooltip();
+    m.bindTooltip(`${esc(r.short)} ${extra}`, { permanent: true, direction: r.dir, offset: r.dir === "left" ? [-16, 0] : r.dir === "right" ? [16, 0] : r.dir === "top" ? [0, -10] : [0, 10], className: "lbl", interactive: false });
+    if (m.isPopupOpen()) m.setPopupContent(popupHtml(r));
+  });
+}
+
+function drawTable() {
+  const rs = DATA.resorts.slice().sort((a, b) => {
+    const da = cur(a), db = cur(b);
+    return (db ? db.s : 0) - (da ? da.s : 0) || ((db ? db.mS : 0) - (da ? da.mS : 0));
+  });
+  let h = `<tr><th class="nm">雪场</th>` + DATA.days.map((d, i) => `<th class="${i === sel ? "dsel" : ""}">${d.label.replace(" ", "<br>")}</th>`).join("") + `</tr>`;
+  rs.forEach(r => {
+    const best = bestOf(r);
+    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)}">${esc(r.short)}</td>` + DATA.days.map((dd, i) => {
+      const d = dayOf(r, i);
+      if (!d) return `<td>–</td>`;
+      const hl = i === sel || (sel < 0 && d === best);
+      return `<td class="${hl ? "dsel" : ""}">${badge(d.s)}<span class="sn${d.mR >= 2 ? " rain" : ""}">${snowTxt(d)}</span></td>`;
+    }).join("") + `</tr>`;
+  });
+  $("#tbl").innerHTML = h;
+  document.querySelectorAll("tr.r").forEach(tr => tr.addEventListener("click", () => {
+    const r = DATA.resorts.find(x => x.id === tr.dataset.id), m = markers[r.id];
+    pinned = m;
+    map.flyTo([r.lat, r.lon], Math.max(map.getZoom(), 9), { duration: 0.6 });
+    map.once("moveend", () => m.openPopup());
+    if (window.innerWidth < 1100) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
+function drawDays() {
+  const b = DATA.days.map((d, i) => `<button data-i="${i}" class="${i === sel ? "on" : ""}">${i === 0 ? "今天 " : ""}${d.label}</button>`).join("") +
+    `<button data-i="-1" class="${sel < 0 ? "on" : ""}">7 天里最好</button>`;
+  $("#days").innerHTML = b;
+  $("#days").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { sel = +x.dataset.i; render(); }));
+}
+
+function render() { drawDays(); drawMarkers(); drawTable(); }
+
+function main() {
+  $("#sub").textContent = `最后更新：${DATA.updated}（Europe/Berlin，每天自动更新）· 点日期切换地图，悬停或点雪场看 7 天详情`;
+  $("#legend").innerHTML = "单板推荐：" + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
+    `<span>格子下面是雪道中段当天新雪，红字是下雨</span>`;
+  const dv = DATA.diverge.length ? `<p class="warn"><b>模型分歧：</b>${DATA.diverge.map(esc).join("<br>")}</p>` : "";
+  $("#notes").innerHTML = dv +
+    `<p><b>怎么打分：</b>每个雪场按雪道中段的高度打分（弹窗里写了是多少米），不按山顶，所以山顶下雪、中段下雨的日子不会被算成好雪。每小时按当时当地的气温分雨和雪：0.3° 以下算雪，1.8° 以上算雨，中间按比例。3 星起算：前两天的新雪加分、晴天加分；中段下雨、前一天被雨泡过、当天大雪看不清、阴天光线平、阵风大、偏暖都扣分。大雪当天最多 2.5 星。只看天气，不含排队、雪崩风险和缆车是否开放。</p>` +
+    `<p><b>预报来源：</b>Open-Meteo 的 ECMWF、ICON（德国气象局）和 GFS 三个模型。ICON 能报到的日子用 ECMWF 和 ICON 的平均，之后用 ECMWF 和 GFS 的平均；GFS 和前两个差很多时会在上面写出来。预报读取于 ${esc(DATA.read)}。交通时间里写“估计”的没查时刻表，出发前在 DB 或 ÖBB 查。</p>`;
+  initMap();
+  render();
+}
+if (DATA) main(); else document.body.insertAdjacentHTML("beforeend", "<p style='padding:20px'>还没有数据。</p>");
+</script>
+</body>
+</html>

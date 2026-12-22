@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Generate ski.html: interactive map of ski resorts around Munich with a rolling 7-day
+snowboard star rating and new snow, rated at mid-mountain (daily, via GitHub Actions).
+
+Source (public, read-only): Open-Meteo forecast API, models ECMWF IFS 0.25, DWD ICON (seamless)
+and NOAA GFS (seamless), hourly values at the base, mid-mountain and top elevation of each resort.
+Rain and snow are split hour by hour from the temperature at that height, so rain on the
+lower slopes is never counted as new snow.
+"""
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Europe/Berlin")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT_HTML = os.path.join(ROOT, "ski.html")
+TEMPLATE = os.path.join(HERE, "template.html")
+CACHE = os.path.join(HERE, "weather_cache.json")
+UA = "Mozilla/5.0 (compatible; ski-daily-page/1.0; +https://www.hzhuang.org/)"
+OM_URL = "https://api.open-meteo.com/v1/forecast"
+MODELS = ["ecmwf_ifs025", "icon_seamless", "gfs_seamless"]
+HOURLY = "temperature_2m,precipitation,freezing_level_height,wind_gusts_10m,cloud_cover"
+SHOW_DAYS = 7
+PAST_DAYS = 2
+WD = "一二三四五六日"
+
+# id, name, short label, lat, lon, base m, mid m (rated here), top m, label side, travel from Munich
+RESORTS = [
+    ("sudelfeld", "Sudelfeld", "Sudelfeld", 47.676, 12.06, 800, 1100, 1563, "right", "约 1 小时 55 分，德国票全程有效"),
+    ("spitzingsee", "Spitzingsee", "Spitzing", 47.665, 11.885, 1085, 1300, 1580, "top", "约 1 小时 25 分，德国票全程有效"),
+    ("brauneck", "Brauneck (Lenggries)", "Brauneck", 47.665, 11.525, 700, 1300, 1712, "top", "约 1 小时 45 分，德国票全程有效"),
+    ("garmisch", "Garmisch-Classic", "Garmisch", 47.47, 11.06, 708, 1500, 2050, "right", "约 1 小时 20 分，德国票全程有效"),
+    ("zugspitze", "Zugspitze 冰川", "Zugspitze", 47.41, 10.98, 2000, 2400, 2720, "bottom", "约 3 小时，德国票到 Grainau，上山靠日票"),
+    ("ehrwald", "Ehrwalder Alm", "Ehrwald", 47.385, 10.935, 1100, 1500, 1960, "left", "约 2 小时 40 分，德国票到 Ehrwald"),
+    ("fellhorn", "Fellhorn / Kanzelwand", "Fellhorn", 47.355, 10.22, 920, 1500, 2037, "left", "约 3 小时到 3 小时 20 分"),
+    ("kitzski", "KitzSki (Kitzbühel)", "KitzSki", 47.43, 12.35, 800, 1300, 2000, "right", "KitzSkiXpress 大巴约 2 小时 45 分"),
+    ("ischgl", "Ischgl (Silvretta Arena)", "Ischgl", 46.99, 10.29, 1377, 2200, 2872, "bottom", "约 4 小时（估计：火车到 Landeck 再坐巴士）"),
+    ("kappl", "Kappl", "Kappl", 47.05, 10.38, 1250, 1900, 2690, "top", "约 3 小时 45 分（估计：火车到 Landeck 再坐巴士）"),
+    ("stubai", "Stubai 冰川", "Stubai", 46.99, 11.12, 1750, 2600, 3210, "right", "约 3 小时 30 分（估计：火车到 Innsbruck 再坐 590–594 路巴士）"),
+    ("hintertux", "Hintertux 冰川", "Hintertux", 47.07, 11.68, 1500, 2600, 3250, "right", "约 3 小时 45 分（估计：火车到 Jenbach，换 Zillertalbahn 和巴士）"),
+    ("kaunertal", "Kaunertal 冰川", "Kaunertal", 46.87, 10.73, 2150, 2700, 3108, "left", "4 小时 30 分以上（估计，不适合当天往返）"),
+    ("pitztal", "Pitztal 冰川", "Pitztal", 46.92, 10.87, 1640, 2850, 3440, "bottom", "约 4 小时 15 分（估计：火车到 Imst 再坐巴士）"),
+    ("soelden", "Sölden", "Sölden", 46.97, 11.0, 1350, 2400, 3340, "bottom", "约 3 小时 45 分（估计：火车到 Ötztal 再坐巴士）"),
+    ("kitzsteinhorn", "Kitzsteinhorn 冰川", "Kitzsteinhorn", 47.19, 12.69, 911, 2300, 3029, "right", "约 3 小时 30 分（估计：火车到 Zell am See 再坐巴士）"),
+]
+
+
+def now():
+    return dt.datetime.now(TZ)
+
+
+def fetch(url, params, timeout=60, retries=4):
+    url += "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    wait = 15
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == retries - 1:
+                raise
+        print(f"retry in {wait}s")
+        time.sleep(wait)
+        wait *= 2
+
+
+def get_weather():
+    lat, lon, ele = [], [], []
+    for r in RESORTS:
+        for e in r[5:8]:
+            lat.append(r[3]); lon.append(r[4]); ele.append(e)
+    data = {}
+    try:
+        for m in MODELS:
+            params = {"latitude": ",".join(map(str, lat)), "longitude": ",".join(map(str, lon)),
+                      "elevation": ",".join(map(str, ele)), "hourly": HOURLY, "models": m,
+                      "past_days": PAST_DAYS, "forecast_days": SHOW_DAYS + 2, "timezone": "Europe/Berlin"}
+            j = fetch(OM_URL, params)
+            if not isinstance(j, list) or len(j) != len(lat):
+                raise ValueError(f"{m}: unexpected answer")
+            data[m] = [x["hourly"] for x in j]
+        out = {"read": now().strftime("%Y-%m-%d %H:%M"), "models": data}
+        with open(CACHE, "w") as f:
+            json.dump(out, f)
+        return out, False
+    except Exception as e:  # keep the last good forecast
+        print("weather fetch failed:", e)
+        with open(CACHE) as f:
+            return json.load(f), True
+
+
+def agg(h):
+    """Hourly -> per-day dict. Snow/rain split by temperature at that height."""
+    d = {}
+    for i, t in enumerate(h["time"]):
+        T, P = h["temperature_2m"][i], h["precipitation"][i]
+        if T is None or P is None:
+            continue
+        day, hr = t[:10], int(t[11:13])
+        o = d.setdefault(day, {"s": 0.0, "r": 0.0, "p": 0.0, "tx": None, "tn": None, "fl": [], "g": 0.0, "c": [], "nt": None})
+        sf = 1.0 if T <= 0.3 else 0.0 if T >= 1.8 else (1.8 - T) / 1.5
+        ratio = 1.2 if T <= -3 else 1.0 if T <= 0 else 0.7
+        o["s"] += P * sf * ratio
+        o["r"] += P * (1 - sf)
+        o["p"] += P
+        if 9 <= hr <= 16:
+            o["tx"] = T if o["tx"] is None else max(o["tx"], T)
+            o["tn"] = T if o["tn"] is None else min(o["tn"], T)
+            fl = h["freezing_level_height"][i]
+            if fl is not None:
+                o["fl"].append(fl)
+            o["g"] = max(o["g"], h["wind_gusts_10m"][i] or 0)
+            o["c"].append(h["cloud_cover"][i] or 0)
+        if hr < 8:
+            o["nt"] = T if o["nt"] is None else min(o["nt"], T)
+    for o in d.values():
+        o["ok"] = o["tx"] is not None and len(o["c"]) >= 6
+        o["fl"] = sum(o["fl"]) / len(o["fl"]) if o["fl"] else None
+        o["c"] = sum(o["c"]) / len(o["c"]) if o["c"] else None
+    return d
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def rate(v, fresh, prev_rain):
+    """Star rating at mid-mountain, 1-5 in half stars, plus reasons."""
+    s, why = 3.0, []
+    mR, mS, bR = v["mR"], v["mS"], v["bR"]
+    if mR >= 5:
+        s -= 2; why.append(f"雪道中段下雨约 {mR:.0f} mm")
+    elif mR >= 2:
+        s -= 1; why.append(f"雪道中段雨夹雪约 {mR:.0f} mm")
+    elif fresh >= 30:
+        s += 1.5; why.append(f"前两天新雪约 {fresh:.0f} cm")
+    elif fresh >= 15:
+        s += 1; why.append(f"前两天新雪约 {fresh:.0f} cm")
+    elif fresh >= 6:
+        s += 0.5; why.append(f"前两天新雪约 {fresh:.0f} cm")
+    if prev_rain >= 5 and mR < 2:
+        if v["tn"] is not None and v["tn"] > -1:
+            s -= 1; why.append("前一天被雨泡过，没冻住")
+        else:
+            s -= 0.5; why.append("前一天下过雨，早上冻硬")
+    if bR >= 5 and mR < 5:
+        s -= 0.5; why.append(f"山脚下雨 {bR:.0f} mm")
+    heavy = mS >= 15 and mR < 5
+    if heavy:
+        s -= 1; why.append(f"当天大雪 {mS:.0f} cm，能见度差")
+    elif mS >= 4 and mR < 5:
+        s -= 0.5; why.append(f"当天下雪 {mS:.0f} cm")
+    c = v["c"]
+    if c is not None and c <= 35 and mS < 2:
+        s += 0.5; why.append("晴")
+    elif c is not None and c >= 90 and mS < 4 and mR < 2:
+        s -= 0.5; why.append("阴天，光线平")
+    g = v["g"] or 0
+    if g >= 60:
+        s -= 1.5; why.append(f"山顶阵风 {g:.0f} km/h，缆车可能停")
+    elif g >= 45:
+        s -= 0.5; why.append(f"山顶阵风 {g:.0f} km/h")
+    tx = v["tx"]
+    if tx is not None and tx > 4:
+        s -= 1; why.append(f"中段最高 {tx:.0f}°，雪变湿变重")
+    elif tx is not None and tx > 1.5:
+        s -= 0.5; why.append(f"中段最高 {tx:.0f}°，下午雪软")
+    if tx is not None and tx < -12:
+        s -= 0.5; why.append(f"很冷，中段最高 {tx:.0f}°")
+    s = max(1.0, min(5.0, round(s * 2) / 2))
+    if heavy:
+        s = min(s, 2.5)
+    return s, why or ["普通压雪道"]
+
+
+def build(weather, today):
+    W = weather["models"]
+    out_resorts, diverge = [], {}
+    for ri, r in enumerate(RESORTS):
+        A = [{m: agg(W[m][ri * 3 + e]) for m in MODELS} for e in range(3)]  # base, mid, top
+        days = sorted(A[1]["ecmwf_ifs025"].keys())
+        hist, rows = [], []
+        for day in days:
+            icon_ok = A[1]["icon_seamless"].get(day, {}).get("ok")
+            use = ["ecmwf_ifs025", "icon_seamless"] if icon_ok else ["ecmwf_ifs025", "gfs_seamless"]
+            def v(e, k):
+                return mean([A[e][m][day][k] for m in use if day in A[e][m] and A[e][m][day]["ok"]])
+            vals = {"bR": v(0, "r"), "mR": v(1, "r"), "mS": v(1, "s"), "tS": v(2, "s"), "tR": v(2, "r"),
+                    "tx": v(1, "tx"), "tn": v(1, "tn"), "fl": v(1, "fl"), "g": v(2, "g"), "c": v(1, "c"), "mP": v(1, "p")}
+            if vals["mR"] is None:
+                continue
+            fresh = 0.0
+            for hd in reversed(hist[-2:]):
+                if hd["r"] >= 5:
+                    break
+                fresh += hd["s"]
+            prev_rain = hist[-1]["r"] if hist else 0.0
+            s, why = rate(vals, fresh, prev_rain)
+            hist.append({"s": vals["mS"], "r": vals["mR"]})
+            date = dt.date.fromisoformat(day)
+            if not (today <= date < today + dt.timedelta(days=SHOW_DAYS)):
+                continue
+            g = A[1]["gfs_seamless"].get(day)
+            gp = g["p"] if g and g["ok"] else None
+            other = [A[1][m][day]["p"] for m in use if m != "gfs_seamless" and day in A[1][m] and A[1][m][day]["ok"]]
+            if icon_ok and gp is not None and other:
+                ei = sum(other) / len(other)
+                if abs(ei - gp) >= 10 and max(ei, gp) >= 2 * max(min(ei, gp), 1):
+                    diverge.setdefault(day, []).append((ei, gp))
+            rd = lambda x, n=0: None if x is None else round(x, n) if n else int(round(x))
+            rows.append({"date": day, "s": s, "why": "；".join(why), "mS": rd(vals["mS"]), "tS": rd(vals["tS"]),
+                         "mR": rd(vals["mR"]), "bR": rd(vals["bR"]), "tn": rd(vals["tn"]), "tx": rd(vals["tx"]),
+                         "fl": None if vals["fl"] is None else int(round(vals["fl"] / 100) * 100),
+                         "g": rd(vals["g"]), "c": rd(vals["c"]), "gS": None if not (g and g["ok"]) else rd(g["s"]),
+                         "src": "ECMWF+ICON" if icon_ok else "ECMWF+GFS"})
+        out_resorts.append({"id": r[0], "name": r[1], "short": r[2], "lat": r[3], "lon": r[4], "base": r[5],
+                            "mid": r[6], "top": r[7], "dir": r[8], "travel": r[9], "days": rows})
+    notes = []
+    for day in sorted(diverge):
+        lst = diverge[day]
+        if len(lst) >= max(3, len(RESORTS) // 3):
+            ei = sorted(x[0] for x in lst)[len(lst) // 2]
+            gp = sorted(x[1] for x in lst)[len(lst) // 2]
+            date = dt.date.fromisoformat(day)
+            notes.append(f"{date:%m-%d} 周{WD[date.weekday()]}：{len(lst)} 个雪场的雪道中段，ECMWF 和 ICON 平均约 {ei:.0f} mm 降水，"
+                         f"GFS 约 {gp:.0f} mm。星级按 ECMWF 和 ICON 算，这天的雪量不确定。")
+    days = [{"date": (today + dt.timedelta(days=i)).isoformat(),
+             "label": f"{today + dt.timedelta(days=i):%m-%d} 周{WD[(today + dt.timedelta(days=i)).weekday()]}"}
+            for i in range(SHOW_DAYS)]
+    return {"days": days, "resorts": out_resorts, "diverge": notes}
+
+
+def main():
+    t = now()
+    weather, stale = get_weather()
+    data = build(weather, t.date())
+    data["updated"] = t.strftime("%Y-%m-%d %H:%M")
+    data["read"] = weather["read"] + ("（这次没取到新预报，用的是上次的）" if stale else "")
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    out = open(TEMPLATE, encoding="utf-8").read().replace("/*DATA*/null", blob)
+    with open(OUT_HTML, "w", encoding="utf-8") as f:
+        f.write(out)
+    print("wrote", OUT_HTML, data["days"][0]["date"], "stale" if stale else "", "diverge:", len(data["diverge"]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
