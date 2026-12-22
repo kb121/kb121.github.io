@@ -32,6 +32,12 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 th.dsel,td.dsel{background:var(--sel)}
 td.nm,th.nm{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;max-width:132px;overflow:hidden;text-overflow:ellipsis}
 tr.r{cursor:pointer}
+td.nm{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+td.nm .grip{color:var(--muted);font-size:11px;margin-right:2px;opacity:.7}
+tr.r.drag td{background:var(--sel)!important;box-shadow:0 -1px 0 var(--accent) inset,0 1px 0 var(--accent) inset}
+tr.r.drag td.nm{color:var(--accent);cursor:grabbing}
+body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.filt button.rst{border-style:dashed}
 tr.r:hover td.nm{color:var(--accent)}
 .b{display:inline-block;min-width:30px;padding:1px 4px;border-radius:6px;font-weight:700;color:#1b2430;font-size:13px}
 .b2{display:inline-flex;border-radius:6px;overflow:hidden;font-weight:700;color:#1b2430;font-size:12.5px;line-height:1.35;white-space:nowrap}
@@ -216,15 +222,34 @@ function drawMarkers() {
   });
 }
 
-function drawTable() {
-  const rs = DATA.resorts.filter(r => !onlyPT || r.pt < 3).sort((a, b) => {
+// row order the user dragged, kept in this browser (localStorage); resorts not in it keep their default place
+const ORDER_KEY = "ski-row-order-v1";
+function savedOrder() { try { const o = JSON.parse(localStorage.getItem(ORDER_KEY)); return Array.isArray(o) ? o : null; } catch (e) { return null; } }
+function defaultSort(list) {
+  return list.slice().sort((a, b) => {
     const da = cur(a), db = cur(b);
     return (db ? db.s : 0) - (da ? da.s : 0) || ((db ? dayScore(db) : 0) - (da ? dayScore(da) : 0)) || ((db ? db.mS : 0) - (da ? da.mS : 0));
   });
+}
+function fullOrder() {   // ids of all resorts in display order
+  const def = defaultSort(DATA.resorts).map(r => r.id), saved = savedOrder();
+  if (!saved) return def;
+  const out = saved.filter(id => def.includes(id));
+  def.forEach((id, i) => { if (!out.includes(id)) out.splice(Math.min(i, out.length), 0, id); });
+  return out;
+}
+function saveVisibleOrder(visibleIds) {   // put the visible rows in their new order, hidden ones stay where they were
+  const all = fullOrder(), vis = new Set(visibleIds), q = visibleIds.slice();
+  localStorage.setItem(ORDER_KEY, JSON.stringify(all.map(id => vis.has(id) ? q.shift() : id)));
+}
+
+function drawTable() {
+  const byId = Object.fromEntries(DATA.resorts.map(r => [r.id, r]));
+  const rs = fullOrder().map(id => byId[id]).filter(r => !onlyPT || r.pt < 3);
   let h = `<tr><th class="nm">雪场</th>` + DATA.days.map((d, i) => `<th class="${i === sel ? "dsel" : ""}">${d.label.replace(" ", "<br>")}</th>`).join("") + `</tr>`;
   rs.forEach(r => {
     const best = bestOf(r);
-    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]}">${esc(r.short)}<span class="stb" style="background:${col(best ? best.s : 3)}" title="单板推荐（只看雪场本身）">单板 ${best ? best.s : ""}★</span><span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
+    h += `<tr class="r" data-id="${r.id}"><td class="nm" title="${esc(r.name)} · ${PT[r.pt]} · 按住名字可上下拖动排序"><span class="grip">⠿</span>${esc(r.short)}<span class="stb" style="background:${col(best ? best.s : 3)}" title="单板推荐（只看雪场本身）">单板 ${best ? best.s : ""}★</span><span class="ptag p${r.pt}">${PTS[r.pt]}</span></td>` + DATA.days.map((dd, i) => {
       const d = dayOf(r, i);
       if (!d) return `<td>–</td>`;
       const hl = i === sel || (sel < 0 && d === best);
@@ -233,12 +258,74 @@ function drawTable() {
   });
   $("#tbl").innerHTML = h;
   document.querySelectorAll("tr.r").forEach(tr => tr.addEventListener("click", () => {
+    if (Date.now() - dragEndedAt < 400) return;   // the click that ends a drag does not open the map
     const r = DATA.resorts.find(x => x.id === tr.dataset.id), m = markers[r.id];
     pinned = m;
     map.flyTo([r.lat, r.lon], Math.max(map.getZoom(), 9), { duration: 0.6 });
     map.once("moveend", () => { fitPopup(m); m.openPopup(); });
     if (window.innerWidth < 1100) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
   }));
+}
+
+// drag rows by the resort name: mouse = press and move; touch = hold ~0.3 s, then move (a quick swipe still scrolls)
+let drag = null, dragEndedAt = 0;
+function scrollBox() { const side = document.querySelector(".side"); return side && side.scrollHeight > side.clientHeight + 2 && getComputedStyle(side).overflowY !== "visible" ? side : null; }
+function dragStart(tr, y) {
+  drag = { tr, y, moved: false };
+  tr.classList.add("drag"); document.body.classList.add("dragging");
+}
+function dragMove(y) {
+  if (!drag) return;
+  drag.moved = true; drag.y = y;
+  const tr = drag.tr, rows = [...tr.parentNode.querySelectorAll("tr.r")];
+  for (const o of rows) {
+    if (o === tr) continue;
+    const b = o.getBoundingClientRect(), mid = b.top + b.height / 2;
+    const before = tr.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_PRECEDING;
+    if (before && y < mid) { o.parentNode.insertBefore(tr, o); break; }
+    if (!before && y > mid) { o.parentNode.insertBefore(tr, o.nextSibling); }
+  }
+  const box = scrollBox(), top = box ? box.getBoundingClientRect().top : 0, bot = box ? box.getBoundingClientRect().bottom : window.innerHeight;
+  const dy = y < top + 50 ? -12 : y > bot - 50 ? 12 : 0;
+  if (dy) box ? box.scrollBy(0, dy) : window.scrollBy(0, dy);
+}
+function dragEnd() {
+  if (!drag) return;
+  const moved = drag.moved;
+  drag.tr.classList.remove("drag"); document.body.classList.remove("dragging");
+  drag = null;
+  if (moved) {
+    dragEndedAt = Date.now();
+    saveVisibleOrder([...document.querySelectorAll("#tbl tr.r")].map(t => t.dataset.id));
+    drawFilter();
+  }
+}
+function initDrag() {
+  const tbl = $("#tbl");
+  // mouse
+  tbl.addEventListener("mousedown", e => {
+    const nm = e.target.closest("td.nm"); if (!nm || e.button !== 0) return;
+    const tr = nm.parentNode, y0 = e.clientY;
+    e.preventDefault();
+    const mv = ev => { if (!drag && Math.abs(ev.clientY - y0) > 5) dragStart(tr, ev.clientY); if (drag) dragMove(ev.clientY); };
+    const up = () => { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); dragEnd(); };
+    document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+  });
+  // touch: long press on the name
+  let timer = null, sx = 0, sy = 0;
+  tbl.addEventListener("touchstart", e => {
+    const nm = e.target.closest("td.nm"); if (!nm || e.touches.length !== 1) return;
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+    timer = setTimeout(() => { timer = null; dragStart(nm.parentNode, sy); }, 300);
+  }, { passive: true });
+  tbl.addEventListener("touchmove", e => {
+    const t = e.touches[0];
+    if (drag) { e.preventDefault(); dragMove(t.clientY); return; }
+    if (timer && (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8)) { clearTimeout(timer); timer = null; }
+  }, { passive: false });
+  const fin = () => { if (timer) { clearTimeout(timer); timer = null; } dragEnd(); };
+  tbl.addEventListener("touchend", fin); tbl.addEventListener("touchcancel", fin);
+  tbl.addEventListener("contextmenu", e => { if (e.target.closest("td.nm")) e.preventDefault(); });
 }
 
 function drawDays() {
@@ -251,8 +338,11 @@ function drawDays() {
 function drawFilter() {
   const n = DATA.resorts.filter(r => r.pt < 3).length;
   $("#filt").innerHTML = `<button data-f="0" class="${onlyPT ? "" : "on"}">全部 ${DATA.resorts.length} 个雪场</button>` +
-    `<button data-f="1" class="${onlyPT ? "on" : ""}">🚆 只看公共交通方便的（${n} 个）</button>`;
-  $("#filt").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { onlyPT = x.dataset.f === "1"; render(); }));
+    `<button data-f="1" class="${onlyPT ? "on" : ""}">🚆 只看公共交通方便的（${n} 个）</button>` +
+    (savedOrder() ? `<button class="rst" data-r="1">恢复默认排序</button>` : "");
+  $("#filt").querySelectorAll("button[data-f]").forEach(x => x.addEventListener("click", () => { onlyPT = x.dataset.f === "1"; render(); }));
+  const rst = $("#filt").querySelector("button[data-r]");
+  if (rst) rst.addEventListener("click", () => { localStorage.removeItem(ORDER_KEY); render(); });
 }
 
 function render() { drawDays(); drawFilter(); drawMarkers(); drawTable(); }
@@ -260,7 +350,7 @@ function render() { drawDays(); drawFilter(); drawMarkers(); drawTable(); }
 function main() {
   $("#sub").textContent = `最后更新：${DATA.updated}（Europe/Berlin，每天自动更新）· 点日期切换地图，悬停或点雪场看 7 天详情`;
   $("#legend").innerHTML = `<span><b>格式：</b><span class="lgb"><span style="background:${col(4)}">单板推荐</span><span style="background:${col(3.5)}">雪况</span><span style="background:${col(3)}">天气</span></span>，每个 1–5 星；格子上面是天气，地图圆点是天气图标加三个分</span><br>颜色：` + [5, 4, 3.5, 3, 2, 1].map(s => `<span><i style="background:${col(s)}"></i>${s === 1 ? "1–1.5" : s === 2 ? "2–2.5" : s}</span>`).join("") +
-    `<span>格子下面是雪道中段当天新雪 cm，红字是下雨 mm</span>`;
+    `<span>格子下面是雪道中段当天新雪 cm，红字是下雨 mm</span><span>按住雪场名字可以上下拖动排序（手机上长按一下再拖），会记住你的顺序</span>`;
   $("#legend2").innerHTML = `公共交通：<span><i></i>德国票全包</span><span><i class="d"></i>德国票到附近，最后一段另付</span><span><i class="n"></i>4 小时以上或要另买票</span><span>地图上名字前有 🚆 的是前两种</span>`;
   const dv = DATA.diverge.length ? `<p class="warn"><b>模型分歧：</b>${DATA.diverge.map(esc).join("<br>")}</p>` : "";
   $("#notes").innerHTML = dv +
@@ -270,6 +360,7 @@ function main() {
     `<p><b>预报来源：</b>Open-Meteo 的 ECMWF、ICON（德国气象局）和 GFS 三个模型。ICON 能报到的日子用 ECMWF 和 ICON 的平均，之后用 ECMWF 和 GFS 的平均；GFS 和前两个差很多时会在上面写出来。预报读取于 ${esc(DATA.read)}。</p>` +
     `<p><b>公共交通：</b>单程时间和换乘是在 Google 地图上查的，从慕尼黑北（Milbertshofen）工作日早上 7 点出发，到缆车山脚站，2026-12-22 查询。“德国票全包”是一路都能用德国票；“德国票到附近”是火车段能用，最后的本地巴士或上山缆车要另付或靠日票；其余单程 4 小时以上，或要买奥地利火车票。Google 给的路线都先坐公交去 S-Bahn，从总站出发通常能快 1 小时左右。出发前在 DB 或 ÖBB 再查一次。</p>`;
   initMap();
+  initDrag();
   render();
 }
 if (DATA) main(); else document.body.insertAdjacentHTML("beforeend", "<p style='padding:20px'>还没有数据。</p>");
