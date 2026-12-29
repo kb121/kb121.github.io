@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="App — 庄宏" data-en="Apps — Hong Zhuang">App — 庄宏</title>
+    <meta
+      name="description"
+      data-zh="庄宏做的应用。目前包括 ZSpace Disk:在 Mac 上本地扫描磁盘与文件夹;ZPerformance:找出 Mac 变慢的原因;ZKana:平假名记忆练习;ZStitch:在 iPhone 上把滚动录屏拼成长截图。"
+      data-en="Apps by Hong Zhuang. Currently ZSpace Disk: scan disks and folders locally on your Mac; ZPerformance: find out why your Mac is slow; ZKana: hiragana practice; and ZStitch: long screenshots from a scrolling screen recording on iPhone."
+      content="庄宏做的应用。目前包括 ZSpace Disk:在 Mac 上本地扫描磁盘与文件夹;ZPerformance:找出 Mac 变慢的原因;ZKana:平假名记忆练习;ZStitch:在 iPhone 上把滚动录屏拼成长截图。"
+    />
+    <link rel="canonical" href="https://www.hzhuang.org/apps.html" />
+    <link rel="icon" href="favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      />
+    </noscript>
+
+    <link href="css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="css/notes.css?ver=3.0.1" rel="stylesheet" />
+  </head>
+  <body id="top" class="notes-page">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html#about"><span lang="zh-CN" class="i18n-zh">关于</span><span lang="en" class="i18n-en">About</span></a></li>
+          <li><a href="index.html#experience"><span lang="zh-CN" class="i18n-zh">经历</span><span lang="en" class="i18n-en">Experience</span></a></li>
+          <li><a href="index.html#publications"><span lang="zh-CN" class="i18n-zh">论文</span><span lang="en" class="i18n-en">Papers</span></a></li>
+          <li><a href="index.html#portfolio"><span lang="zh-CN" class="i18n-zh">作品</span><span lang="en" class="i18n-en">Work</span></a></li>
+          <li><a href="notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="apps.html" class="active"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <div class="page-hero">
+        <span class="eyebrow"
+          ><span class="pulse"></span
+          ><span lang="zh-CN" class="i18n-zh">本地 · 小工具</span><span lang="en" class="i18n-en">Local · Small tools</span></span
+        >
+        <h1><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></h1>
+        <p class="lede">
+          <span lang="zh-CN" class="i18n-zh">我做的应用。数据留在你的设备上。</span>
+          <span lang="en" class="i18n-en">Apps I build. Your data stays on your device.</span>
+        </p>
+      </div>
+
+      <div class="notes-groups">
+        <div class="notes-grid">
+          <a class="note-card" href="apps/zspace-disk.html">
+            <img class="app-icon" src="images/apps/zspace-disk.webp" alt="" width="64" height="64" decoding="async" />
+            <span class="note-date">macOS</span>
+            <span class="note-title">ZSpace Disk</span>
+            <span class="note-summary">
+              <span lang="zh-CN" class="i18n-zh">在 Mac 上扫描你选择的磁盘和文件夹。不建账户、不连服务器、不收集数据。含隐私政策。</span>
+              <span lang="en" class="i18n-en">Scan disks and folders you choose on your Mac. No account, no server, no data collection. Includes the privacy policy.</span>
+            </span>
+            <ul class="note-tags"><li>macOS</li><li>Privacy</li></ul>
+            <span class="note-read">
+              <span lang="zh-CN" class="i18n-zh">打开</span><span lang="en" class="i18n-en">Open</span>
+              <span class="arrow">→</span>
+            </span>
+          </a>
+          <a class="note-card" href="apps/zperformance.html">
+            <img class="app-icon" src="images/apps/zperformance.webp" alt="" width="64" height="64" decoding="async" />
+            <span class="note-date">macOS</span>
+            <span class="note-title">ZPerformance</span>
+            <span class="note-summary">
+              <span lang="zh-CN" class="i18n-zh">找出 Mac 变慢的原因:CPU、内存、磁盘、GPU 还是发热。不建账户、不连服务器、不收集数据。含隐私政策。</span>
+              <span lang="en" class="i18n-en">Find out why your Mac is slow: CPU, memory, disk, GPU or heat. No account, no server, no data collection. Includes the privacy policy.</span>
+            </span>
+            <ul class="note-tags"><li>macOS</li><li>Privacy</li></ul>
+            <span class="note-read">
+              <span lang="zh-CN" class="i18n-zh">打开</span><span lang="en" class="i18n-en">Open</span>
+              <span class="arrow">→</span>
+            </span>
+          </a>
+          <a class="note-card" href="apps/zkana.html">
+            <img class="app-icon" src="images/apps/zkana.webp" alt="" width="64" height="64" decoding="async" />
+            <span class="note-date">macOS · iOS · watchOS</span>
+            <span class="note-title">ZKana</span>
+            <span class="note-summary">
+              <span lang="zh-CN" class="i18n-zh">随机抽平假名、四选一读音的记忆练习。练习记录留在你的设备和你自己的 iCloud 里。含隐私政策。</span>
+              <span lang="en" class="i18n-en">Hiragana practice: a random kana, four readings to pick from. Your record stays on your devices and in your own iCloud. Includes the privacy policy.</span>
+            </span>
+            <ul class="note-tags"><li>macOS</li><li>iOS</li><li>Privacy</li></ul>
+            <span class="note-read">
+              <span lang="zh-CN" class="i18n-zh">打开</span><span lang="en" class="i18n-en">Open</span>
+              <span class="arrow">→</span>
+            </span>
+          </a>
+          <a class="note-card" href="apps/zstitch.html">
+            <img class="app-icon" src="images/apps/zstitch.webp" alt="" width="64" height="64" decoding="async" />
+            <span class="note-date">iOS</span>
+            <span class="note-title">ZStitch 长截图</span>
+            <span class="note-summary">
+              <span lang="zh-CN" class="i18n-zh">录屏时慢慢滑动，停止后自动拼成一张长图；也能把几张截图拼起来。全部在 iPhone 上完成，不联网。含隐私政策。</span>
+              <span lang="en" class="i18n-en">Scroll slowly while recording the screen and get one long image when you stop; or join a few screenshots. Everything happens on your iPhone, offline. Includes the privacy policy.</span>
+            </span>
+            <ul class="note-tags"><li>iOS</li><li>Privacy</li></ul>
+            <span class="note-read">
+              <span lang="zh-CN" class="i18n-zh">打开</span><span lang="en" class="i18n-en">Open</span>
+              <span class="arrow">→</span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        <li><a href="apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> <span lang="zh-CN" class="i18n-zh">庄宏 · 纯手工 vanilla CSS/JS 打造</span><span lang="en" class="i18n-en">Hong Zhuang &middot; Hand-built with vanilla CSS/JS</span> &middot;
+        <a href="index.html"><span lang="zh-CN" class="i18n-zh">回首页</span><span lang="en" class="i18n-en">Home</span> ↑</a>
+      </div>
+    </footer>
+
+    <script src="scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>

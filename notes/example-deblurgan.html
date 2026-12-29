@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="Enhanced DeblurGAN:低光去模糊笔记 — 庄宏" data-en="Enhanced DeblurGAN: Low-light Deblurring Notes — Hong Zhuang">Enhanced DeblurGAN:低光去模糊笔记 — 庄宏</title>
+    <meta name="description" content="把低光增强和运动去模糊组合进一个 GAN 的设计取舍与训练心得。" />
+    <link rel="canonical" href="https://www.hzhuang.org/notes/example-deblurgan.html" />
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="../css/notes.css?ver=3.0.1" rel="stylesheet" />
+  </head>
+  <body id="top" class="note-page">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="../index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../notes.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回笔记列表</span><span lang="en" class="i18n-en">Back to notes</span></a
+        >
+
+        <header class="note-head">
+          <div class="note-meta">
+            <span>2026-04-08</span>
+            <span class="tags"><span>Computer Vision</span><span>GAN</span><span>Research</span></span>
+          </div>
+          <h1><span lang="zh-CN" class="i18n-zh">Enhanced DeblurGAN:低光去模糊笔记</span><span lang="en" class="i18n-en">Enhanced DeblurGAN: Low-light Deblurring Notes</span></h1>
+        </header>
+
+        <div class="prose">
+          <p>
+            <span lang="zh-CN" class="i18n-zh">这是我第一篇一作论文背后的工程笔记。问题很具体:夜间或低光环境下拍摄的照片,往往同时存在 <strong>低照度</strong> 和 <strong>运动模糊</strong> 两个退化。能同时处理好这两种退化的方法很少。</span>
+            <span lang="en" class="i18n-en">These are the engineering notes behind my first first-author paper. The problem is concrete: photos shot at night or in low light usually suffer from <strong>both</strong> low illumination and motion blur. Few methods handle both of them well.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">核心想法</span><span lang="en" class="i18n-en">The core idea</span></h2>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">分 <strong>两步</strong> 做:先用融合模型 <strong>提高图像亮度</strong>,同时尽量保留照片细节;再从提亮后的图像里 <strong>去除运动模糊</strong>。和常用的 Deblur 模型相比,这样在低光运动模糊的照片上既提升了亮度,又保住了细节,模糊也明显减少。</span>
+            <span lang="en" class="i18n-en">It works in <strong>two steps</strong>: a fusion model first <strong>raises the brightness</strong> of the image while preserving photographic detail, then the <strong>motion blur is removed</strong> from the brightened image. Compared with the commonly used Deblur model, this brightens low-light, motion-blurred photos while keeping detail and removing much of the blur.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">几个踩过的坑</span><span lang="en" class="i18n-en">A few lessons learned</span></h2>
+          <ul>
+            <li><span lang="zh-CN" class="i18n-zh">损失权重很敏感:感知损失给太重,图会变"塑料感";给太轻,模糊去不干净。</span><span lang="en" class="i18n-en">Loss weighting is sensitive: too much perceptual loss makes images look plastic; too little leaves residual blur.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh">低光数据稀缺,合成数据和真实数据的分布差异要靠数据增强弥补。</span><span lang="en" class="i18n-en">Low-light data is scarce; the gap between synthetic and real distributions has to be bridged with augmentation.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh">判别器太强会让训练早期发散,加谱归一化稳很多。</span><span lang="en" class="i18n-en">An over-powered discriminator diverges early in training; spectral normalization stabilized it a lot.</span></li>
+          </ul>
+
+          <h2><span lang="zh-CN" class="i18n-zh">论文</span><span lang="en" class="i18n-en">The paper</span></h2>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">完整方法和实验见论文:</span>
+            <span lang="en" class="i18n-en">Full method and experiments are in the paper:</span>
+            <a href="https://doi.org/10.54254/2755-2721/51/20241152" target="_blank" rel="noopener">Enhanced DeblurGAN (ACE, 2024)</a>.
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../notes.html"><span lang="zh-CN" class="i18n-zh">返回笔记</span><span lang="en" class="i18n-en">Back to notes</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>

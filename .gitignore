@@ -1,0 +1,30 @@
+# JetBrains IDEs
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# VS Code
+.vscode/
+
+# Editor backups
+*~
+*.swp
+*.swo
+
+# Local environment / scratch
+.env
+.env.local
+*.log
+
+# OS / archive cruft
+Thumbs.db
+desktop.ini
+
+# Python scratch (one-off calculation scripts)
+__pycache__/
+*.py[cod]
+
+# Notes research build artifacts (keep the .xlsx, drop the build dirs)
+notes/_research/.*

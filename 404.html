@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="页面不存在 — 庄宏" data-en="Page not found — Hong Zhuang">页面不存在 — 庄宏</title>
+    <meta name="robots" content="noindex" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <!--
+      GitHub Pages serves this file for any unknown address, at any depth, so nothing
+      here may be relative. Page links use the full address; files load from the site
+      root in <style> and <script>, because the link checker rejects "/..." addresses
+      in tags. It also reads the url() form of @import, so the plain string form is used.
+    -->
+    <style>
+      @import "/css/font-awesome/css/all.min.css?ver=2.5.0";
+      @import "/css/design.css?ver=3.0.1";
+      .lost { min-height: 78vh; min-height: 78svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 130px 20px 56px; text-align: center; }
+      .lost .code { margin: 0; font-family: var(--font-mono); font-size: 0.95rem; letter-spacing: 0.12em; color: var(--text-muted); }
+      .lost h1 { margin: 12px 0 0; font-family: var(--font-display); font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem); line-height: 1.15; }
+      .lost p.say { margin: 16px 0 0; max-width: 32em; color: var(--text-muted); }
+      .lost .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+    </style>
+  </head>
+  <body id="top">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="https://www.hzhuang.org/index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="https://www.hzhuang.org/index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="https://www.hzhuang.org/notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="https://www.hzhuang.org/apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="https://www.hzhuang.org/index.html#contact" class="nav-cta"><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a>
+      </div>
+    </header>
+
+    <main class="lost">
+      <p class="code">404</p>
+      <h1><span lang="zh-CN" class="i18n-zh">页面不存在</span><span lang="en" class="i18n-en">Page not found</span></h1>
+      <p class="say"><span lang="zh-CN" class="i18n-zh">这个地址没有内容。链接可能有误,或者页面已经移动。</span><span lang="en" class="i18n-en">There is nothing at this address. The link may be wrong, or the page may have moved.</span></p>
+      <div class="go">
+        <a class="btn primary" href="https://www.hzhuang.org/index.html"><span lang="zh-CN" class="i18n-zh">回到首页</span><span lang="en" class="i18n-en">Go to home page</span></a>
+        <a class="btn ghost" href="https://www.hzhuang.org/notes.html"><span lang="zh-CN" class="i18n-zh">查看笔记</span><span lang="en" class="i18n-en">See the notes</span></a>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var s = document.createElement('script');
+        s.src = '/scripts/app.js?ver=3.0.0';
+        s.onerror = function () { document.documentElement.classList.remove('js'); };
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

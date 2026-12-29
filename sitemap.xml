@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.hzhuang.org/</loc></url>
+  <url><loc>https://www.hzhuang.org/notes.html</loc></url>
+  <url><loc>https://www.hzhuang.org/apps.html</loc></url>
+  <url><loc>https://www.hzhuang.org/apps/zkana.html</loc></url>
+  <url><loc>https://www.hzhuang.org/apps/zperformance.html</loc></url>
+  <url><loc>https://www.hzhuang.org/apps/zspace-disk.html</loc></url>
+  <url><loc>https://www.hzhuang.org/apps/zstitch.html</loc></url>
+  <url><loc>https://www.hzhuang.org/notes/deepseek-v4-efficiency.html</loc><lastmod>2026-11-10</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/gpu-accelerator-specs.html</loc><lastmod>2026-10-27</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/kv-pooling-kv-connector.html</loc><lastmod>2026-09-06</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/example-sequence-parallel.html</loc><lastmod>2026-09-03</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/hy4-anatomy.html</loc><lastmod>2026-09-02</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/hpc-node-programming-models.html</loc><lastmod>2026-09-01</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/parallelism-interaction.html</loc><lastmod>2026-08-19</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/parallelism-comm-cost.html</loc><lastmod>2026-08-18</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/hy3-anatomy.html</loc><lastmod>2026-08-14</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/hy3-parallelism-tp-pp-ep.html</loc><lastmod>2026-08-13</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/triton-gemm-step-by-step.html</loc><lastmod>2026-08-11</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/ai-infra-llm-radar-2026-06-22.html</loc><lastmod>2026-08-05</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/qkv-lifecycle-256k.html</loc><lastmod>2026-07-31</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/llm-leaderboard-2026-06-30.html</loc><lastmod>2026-07-13</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/github-daily-trending.html</loc><lastmod>2026-07-13</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/vllm-gpu-memory-utilization.html</loc><lastmod>2026-07-03</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/sequence-parallel-and-comms.html</loc><lastmod>2026-06-11</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/cuda-graph-vllm.html</loc><lastmod>2026-06-05</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/vllm-architecture.html</loc><lastmod>2026-05-29</lastmod></url>
+  <url><loc>https://www.hzhuang.org/notes/example-deblurgan.html</loc><lastmod>2026-04-08</lastmod></url>
+</urlset>

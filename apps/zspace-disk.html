@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="ZSpace Disk 隐私政策 — 庄宏" data-en="Privacy Policy for ZSpace Disk — Hong Zhuang">Privacy Policy for ZSpace Disk — Hong Zhuang</title>
+    <meta
+      name="description"
+      content="Privacy Policy for ZSpace Disk. The app scans disks and folders you choose on your Mac. It does not create an account, does not connect to a server, and does not collect, transmit, or sell any data."
+    />
+    <link rel="canonical" href="https://www.hzhuang.org/apps/zspace-disk.html" />
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="../css/notes.css?ver=3.0.1" rel="stylesheet" />
+  </head>
+  <body id="top" class="note-page">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="../apps.html" class="active"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="../index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../apps.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回 App</span><span lang="en" class="i18n-en">Back to apps</span></a
+        >
+
+        <header class="note-head">
+          <div class="note-meta">
+            <span>2026-09-27</span>
+            <span class="tags"><span>macOS</span><span>Privacy</span></span>
+          </div>
+          <img class="app-icon" src="../images/apps/zspace-disk.webp" alt="" width="64" height="64" decoding="async" />
+          <h1>
+            <span lang="zh-CN" class="i18n-zh">ZSpace Disk 隐私政策</span>
+            <span lang="en" class="i18n-en">Privacy Policy for ZSpace Disk</span>
+          </h1>
+        </header>
+
+        <div class="prose">
+          <p>
+            <span lang="zh-CN" class="i18n-zh">ZSpace Disk 只会扫描你在 Mac 上选择的磁盘和文件夹。它不创建账户,不连接服务器,也不收集、传输或出售任何数据。</span>
+            <span lang="en" class="i18n-en">ZSpace Disk scans disks and folders you choose, on your Mac. It does not create an account, does not connect to a server, and does not collect, transmit, or sell any data.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">文件名、大小以及你授权的文件夹都只留在本机。应用会记住你已授权的文件夹,以便再次扫描。你可以在系统设置中撤销该权限。</span>
+            <span lang="en" class="i18n-en">File names, sizes, and the folders you allow stay on your device. The app remembers folders you have allowed so it can scan them again. You can revoke that access in System Settings.</span>
+          </p>
+          <p>
+            <span lang="zh-CN" class="i18n-zh">联系:</span>
+            <span lang="en" class="i18n-en">Contact:</span>
+            <a href="mailto:609389480@qq.com">609389480@qq.com</a>
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../apps.html"><span lang="zh-CN" class="i18n-zh">返回 App</span><span lang="en" class="i18n-en">Back to apps</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>

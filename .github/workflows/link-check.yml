@@ -1,0 +1,39 @@
+name: Link & HTML check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  link-check:
+    name: Check for broken links and basic HTML issues
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore lychee cache
+        uses: actions/cache@v4
+        with:
+          path: .lycheecache
+          key: cache-lychee-${{ github.sha }}
+          restore-keys: cache-lychee-
+
+      - name: Run lychee on HTML files
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --cache
+            --max-cache-age 1d
+            --accept 200,201,202,203,204,301,302,303,307,308,403,405,429,999
+            --timeout 40
+            --max-retries 5
+            --retry-wait-time 3
+            --exclude '^http://www\.capstone\.cse\.msu\.edu/2023-08/projects/moii-ai/$'
+            --exclude '^https://doi\.org/10\.54254/2755-2721/51/20241152$'
+            --exclude '^https://www\.ewadirect\.com/proceedings/ace/article/view/10834$'
+            --exclude '^https://benchlm\.ai/'
+            './**/*.html'
+          fail: true

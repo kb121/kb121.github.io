@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7fb" />
+
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="知识笔记 — 庄宏" data-en="Knowledge Notes — Hong Zhuang">知识笔记 — 庄宏</title>
+    <meta name="description" data-zh="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" data-en="Hong Zhuang's knowledge notes on LLM inference engines, distributed parallelism, model anatomy and AI hardware." content="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" />
+    <link rel="canonical" href="https://www.hzhuang.org/notes.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://www.hzhuang.org/notes.html" />
+    <link rel="alternate" hreflang="en" href="https://www.hzhuang.org/notes.html?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://www.hzhuang.org/notes.html" />
+    <link rel="icon" href="favicon.ico" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hong Zhuang / 庄宏" />
+    <meta property="og:url" content="https://www.hzhuang.org/notes.html" />
+    <meta property="og:title" data-zh="知识笔记 — 庄宏" data-en="Knowledge Notes — Hong Zhuang" content="知识笔记 — 庄宏" />
+    <meta property="og:description" data-zh="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" data-en="Hong Zhuang's knowledge notes on LLM inference engines, distributed parallelism, model anatomy and AI hardware." content="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" />
+    <meta property="og:image" content="https://www.hzhuang.org/images/share-1200x630.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hong Zhuang / 庄宏" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" data-zh="知识笔记 — 庄宏" data-en="Knowledge Notes — Hong Zhuang" content="知识笔记 — 庄宏" />
+    <meta name="twitter:description" data-zh="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" data-en="Hong Zhuang's knowledge notes on LLM inference engines, distributed parallelism, model anatomy and AI hardware." content="庄宏的知识笔记 — 关于大模型推理引擎、分布式并行、模型结构与 AI 硬件。" />
+    <meta name="twitter:image" content="https://www.hzhuang.org/images/share-1200x630.jpg" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      />
+    </noscript>
+
+    <link href="css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="css/notes.css?ver=3.0.1" rel="stylesheet" />
+    <noscript><style>.notes-toolbar { display: none; }</style></noscript>
+  </head>
+  <body id="top" class="notes-page">
+    <a href="#notes-groups" class="skip"><span lang="zh-CN" class="i18n-zh">跳到笔记列表</span><span lang="en" class="i18n-en">Skip to the notes</span></a>
+
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html#about"><span lang="zh-CN" class="i18n-zh">关于</span><span lang="en" class="i18n-en">About</span></a></li>
+          <li><a href="index.html#experience"><span lang="zh-CN" class="i18n-zh">经历</span><span lang="en" class="i18n-en">Experience</span></a></li>
+          <li><a href="index.html#publications"><span lang="zh-CN" class="i18n-zh">论文</span><span lang="en" class="i18n-en">Papers</span></a></li>
+          <li><a href="index.html#portfolio"><span lang="zh-CN" class="i18n-zh">作品</span><span lang="en" class="i18n-en">Work</span></a></li>
+          <li><a href="notes.html" class="active"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <div class="page-hero">
+        <span class="eyebrow"
+          ><span class="pulse"></span
+          ><span lang="zh-CN" class="i18n-zh">学习 · 实践 · 记录</span><span lang="en" class="i18n-en">Learn · Build · Document</span></span
+        >
+        <h1><span lang="zh-CN" class="i18n-zh">知识笔记</span><span lang="en" class="i18n-en">Knowledge Notes</span></h1>
+        <p class="lede">
+          <span lang="zh-CN" class="i18n-zh">关于大模型推理引擎、分布式并行、模型结构与 AI 硬件的笔记 &mdash; 写给未来的自己,也欢迎你顺便看看。</span>
+          <span lang="en" class="i18n-en">Notes on LLM inference engines, distributed parallelism, model anatomy and AI hardware &mdash; written for future me, and you&rsquo;re welcome to read along.</span>
+        </p>
+      </div>
+
+      <div class="notes-toolbar glass" role="search">
+        <div class="notes-search">
+          <label class="sr-only" for="notes-search"><span lang="zh-CN" class="i18n-zh">搜索笔记</span><span lang="en" class="i18n-en">Search notes</span></label>
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="notes-search"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            data-zh="搜标题、主题或标签"
+            data-en="Search titles, topics, tags"
+            placeholder="搜标题、主题或标签"
+          />
+          <button type="button" id="notes-search-clear" hidden>
+            <i class="fas fa-times" aria-hidden="true"></i><span class="sr-only"><span lang="zh-CN" class="i18n-zh">清空搜索</span><span lang="en" class="i18n-en">Clear search</span></span>
+          </button>
+        </div>
+        <div class="tag-scroll">
+          <span class="sr-only" id="tag-filters-label"><span lang="zh-CN" class="i18n-zh">按标签筛选</span><span lang="en" class="i18n-en">Filter by tag</span></span>
+          <div class="tag-filters" id="tag-filters" role="group" aria-labelledby="tag-filters-label"></div>
+        </div>
+        <span class="notes-count" id="notes-count" role="status"></span>
+      </div>
+
+      <!-- Both are filled by notes-list.js -->
+      <div class="notes-latest" id="notes-latest" hidden></div>
+      <nav class="notes-rail glass" id="notes-rail" aria-labelledby="notes-rail-label" hidden></nav>
+
+      <div class="notes-groups" id="notes-groups" tabindex="-1">
+        <!-- Plain list for visitors and crawlers without JavaScript.
+             Adding a note to notes/notes.js? Add its link here too. -->
+        <noscript>
+          <div class="notes-plain">
+            <h2 class="notes-group-title">推理引擎 / <span lang="en">Inference Engines</span></h2>
+            <ul>
+              <li><time datetime="2026-09-06">2026-09-06</time> <a href="notes/kv-pooling-kv-connector.html">KV 池化与 KVConnector:让 KV cache 从私有变成共享资源</a> <span lang="en">KV Pooling &amp; the KVConnector API: Turning KV Cache into a Shared Resource</span></li>
+              <li><time datetime="2026-07-31">2026-07-31</time> <a href="notes/qkv-lifecycle-256k.html">Q / K / V 在 256K 对话窗口中的一生</a> <span lang="en">The Life of Q / K / V in a 256K Chat Window</span></li>
+              <li><time datetime="2026-07-03">2026-07-03</time> <a href="notes/vllm-gpu-memory-utilization.html">vLLM 的 gpu-memory-utilization 到底管什么(v0.24)</a> <span lang="en">What gpu-memory-utilization Actually Controls in vLLM (v0.24)</span></li>
+              <li><time datetime="2026-06-05">2026-06-05</time> <a href="notes/cuda-graph-vllm.html">CUDA Graph 详解 &amp; vLLM 里的 CUDA Graph 与精度</a> <span lang="en">CUDA Graph Explained &amp; CUDA Graph in vLLM + Precision</span></li>
+              <li><time datetime="2026-05-29">2026-05-29</time> <a href="notes/vllm-architecture.html">vLLM 完整调用链路拆解</a> <span lang="en">vLLM End-to-End Call Chain</span></li>
+            </ul>
+            <h2 class="notes-group-title">分布式与并行 / <span lang="en">Distributed &amp; Parallelism</span></h2>
+            <ul>
+              <li><time datetime="2026-09-03">2026-09-03</time> <a href="notes/example-sequence-parallel.html">Wan2.1 长序列并行适配方案</a> <span lang="en">Adapting Wan2.1 for Long-Sequence Parallelism</span></li>
+              <li><time datetime="2026-08-19">2026-08-19</time> <a href="notes/parallelism-interaction.html">卡间怎么对话:五种并行的交互编排</a> <span lang="en">How GPUs Talk: The Choreography of Five Parallelism Schemes</span></li>
+              <li><time datetime="2026-08-18">2026-08-18</time> <a href="notes/parallelism-comm-cost.html">并行策略的通信量账本:DP / TP / PP / EP / CP</a> <span lang="en">The Communication Bill of Parallelism: DP / TP / PP / EP / CP</span></li>
+              <li><time datetime="2026-08-13">2026-08-13</time> <a href="notes/hy3-parallelism-tp-pp-ep.html">从一份 config 读懂并行切分:TP=4 / PP=4 / EP=4</a> <span lang="en">Reading Parallelism off a config.json: TP=4 / PP=4 / EP=4</span></li>
+              <li><time datetime="2026-06-11">2026-06-11</time> <a href="notes/sequence-parallel-and-comms.html">主流序列并行(SP)方案对比 &amp; 大模型通信原语</a> <span lang="en">Sequence Parallelism Schemes Compared &amp; LLM Communication Primitives</span></li>
+            </ul>
+            <h2 class="notes-group-title">模型与算子 / <span lang="en">Models &amp; Kernels</span></h2>
+            <ul>
+              <li><time datetime="2026-11-10">2026-11-10</time> <a href="notes/deepseek-v4-efficiency.html">DeepSeek 的效率从哪里来:V4、V4.1-Flash 与 AMD 移植三篇连读</a> <span lang="en">Where DeepSeek's Efficiency Comes From: Reading V4, V4.1-Flash and the AMD Port Together</span></li>
+              <li><time datetime="2026-09-02">2026-09-02</time> <a href="notes/hy4-anatomy.html">混元4 preview 模型结构分析</a> <span lang="en">Hunyuan 4 preview Model Architecture Analysis</span></li>
+              <li><time datetime="2026-09-01">2026-09-01</time> <a href="notes/hpc-node-programming-models.html">节点级编程模型:OpenMP GPU、SIMD、同步、OpenCL、SYCL 与 CUDA</a> <span lang="en">Node-Level Programming Models: OpenMP GPU, SIMD, Sync, OpenCL, SYCL, CUDA</span></li>
+              <li><time datetime="2026-08-14">2026-08-14</time> <a href="notes/hy3-anatomy.html">混元3模型结构分析</a> <span lang="en">Hunyuan 3 Model Architecture Analysis</span></li>
+              <li><time datetime="2026-08-11">2026-08-11</time> <a href="notes/triton-gemm-step-by-step.html">从 0 到 1 写一个 Triton GEMM,再一步步调快</a> <span lang="en">A Triton GEMM from Scratch, Then Tuned Step by Step</span></li>
+              <li><time datetime="2026-04-08">2026-04-08</time> <a href="notes/example-deblurgan.html">Enhanced DeblurGAN:低光去模糊笔记</a> <span lang="en">Enhanced DeblurGAN: Low-light Deblurring Notes</span></li>
+            </ul>
+            <h2 class="notes-group-title">行业分析 / <span lang="en">Industry Analysis</span></h2>
+            <ul>
+              <li><time datetime="2026-10-27">2026-10-27</time> <a href="notes/gpu-accelerator-specs.html">AI 加速卡官方参数对比</a> <span lang="en">AI Accelerator Specs, Official Figures Only</span></li>
+              <li><time datetime="2026-08-05">2026-08-05</time> <a href="notes/ai-infra-llm-radar-2026-06-22.html">AI Infra / 大模型雷达:多窗口热点与趋势</a> <span lang="en">AI Infra / LLM Radar: Multi-window Signals and Trends</span></li>
+              <li><time datetime="2026-07-13">2026-07-13</time> <a href="notes/llm-leaderboard-2026-06-30.html">全球大模型榜单:综合 / 知识 / 代码 三维排名</a> <span lang="en">Global LLM Leaderboards: Overall / Knowledge / Code</span></li>
+              <li><time datetime="2026-07-13">2026-07-13</time> <a href="notes/github-daily-trending.html">GitHub 每日 Top 10 Stars 与技术趋势</a> <span lang="en">GitHub Daily Top 10 Stars &amp; Tech Trends</span></li>
+            </ul>
+          </div>
+        </noscript>
+      </div>
+
+      <div class="notes-empty" id="notes-empty" hidden>
+        <p><span lang="zh-CN" class="i18n-zh">没有匹配的笔记。</span><span lang="en" class="i18n-en">No matching notes.</span></p>
+        <button type="button" class="btn ghost" id="notes-reset"><span lang="zh-CN" class="i18n-zh">清除搜索和标签</span><span lang="en" class="i18n-en">Clear search and tag</span></button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+        <li><a href="apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> <span lang="zh-CN" class="i18n-zh">庄宏 · 纯手工 vanilla CSS/JS 打造</span><span lang="en" class="i18n-en">Hong Zhuang &middot; Hand-built with vanilla CSS/JS</span> <span class="sep">&middot;</span>
+        <a href="#top"><span lang="zh-CN" class="i18n-zh">回到顶部</span><span lang="en" class="i18n-en">Back to top</span> ↑</a>
+      </div>
+    </footer>
+
+    <script src="notes/notes.js?ver=3.0.0"></script>
+    <script src="scripts/notes-list.js?ver=3.0.0"></script>
+    <script src="scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>

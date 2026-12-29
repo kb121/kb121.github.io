@@ -1,0 +1,105 @@
+{
+ "source": "Skiresort (skiresort.info, now redirects to skiresort.com)",
+ "list_url": "https://www.skiresort.com/en/best-ski-resorts/",
+ "read": "2026-12-28",
+ "total_ranked": 5272,
+ "what": "Worldwide list of all 5,272 ski resorts ordered by Skiresort's star rating (533 on-site test results + 4,739 fact-based evaluations); shared ranks for equal ratings (1, 1, 3, …); all 16 here are on-site test results",
+ "resorts": {
+  "soelden": {
+   "rank": 6,
+   "score": "4.7",
+   "entry": "Sölden",
+   "url": "https://www.skiresort.com/en/ski-resort/soelden/test-report/"
+  },
+  "kitzsteinhorn": {
+   "rank": 31,
+   "score": "4.4",
+   "entry": "Kitzsteinhorn/Maiskogel – Kaprun",
+   "url": "https://www.skiresort.com/en/ski-resort/kitzsteinhorn-maiskogel-kaprun/test-report/"
+  },
+  "ischgl": {
+   "rank": 1,
+   "score": "4.9",
+   "entry": "Ischgl/Samnaun – Silvretta Arena",
+   "url": "https://www.skiresort.com/en/ski-resort/ischgl-samnaun-silvretta-arena/test-report/"
+  },
+  "ehrwald": {
+   "rank": 141,
+   "score": "4.0",
+   "entry": "Ehrwalder Alm – Ehrwald",
+   "url": "https://www.skiresort.com/en/ski-resort/ehrwalder-alm-ehrwald/test-report/"
+  },
+  "pitztal": {
+   "rank": 214,
+   "score": "3.8",
+   "entry": "Pitztal Glacier (Pitztaler Gletscher)",
+   "url": "https://www.skiresort.com/en/ski-resort/pitztal-glacier-pitztaler-gletscher/test-report/"
+  },
+  "kitzski": {
+   "rank": 1,
+   "score": "4.9",
+   "entry": "KitzSki – Kitzbühel/Kirchberg",
+   "url": "https://www.skiresort.com/en/ski-resort/kitzski-kitzbuehel-kirchberg/test-report/"
+  },
+  "stubai": {
+   "rank": 52,
+   "score": "4.3",
+   "entry": "Stubai Glacier (Stubaier Gletscher)",
+   "url": "https://www.skiresort.com/en/ski-resort/stubai-glacier-stubaier-gletscher/test-report/"
+  },
+  "kaunertal": {
+   "rank": 246,
+   "score": "3.7",
+   "entry": "Kaunertal Glacier (Kaunertaler Gletscher)",
+   "url": "https://www.skiresort.com/en/ski-resort/kaunertal-glacier-kaunertaler-gletscher/test-report/"
+  },
+  "fellhorn": {
+   "rank": 141,
+   "score": "4.0",
+   "entry": "Fellhorn/Kanzelwand – Oberstdorf/Riezlern",
+   "url": "https://www.skiresort.com/en/ski-resort/fellhorn-kanzelwand-oberstdorf-riezlern/test-report/"
+  },
+  "brauneck": {
+   "rank": 299,
+   "score": "3.6",
+   "entry": "Brauneck – Lenggries/Wegscheid",
+   "url": "https://www.skiresort.com/en/ski-resort/brauneck-lenggries-wegscheid/test-report/"
+  },
+  "spitzingsee": {
+   "rank": 346,
+   "score": "3.5",
+   "entry": "Spitzingsee-Tegernsee",
+   "url": "https://www.skiresort.com/en/ski-resort/spitzingsee-tegernsee/test-report/"
+  },
+  "sudelfeld": {
+   "rank": 246,
+   "score": "3.7",
+   "entry": "Sudelfeld – Bayrischzell",
+   "url": "https://www.skiresort.com/en/ski-resort/sudelfeld-bayrischzell/test-report/"
+  },
+  "hintertux": {
+   "rank": 141,
+   "score": "4.0",
+   "entry": "Hintertux Glacier (Hintertuxer Gletscher)",
+   "url": "https://www.skiresort.com/en/ski-resort/hintertux-glacier-hintertuxer-gletscher/test-report/"
+  },
+  "kappl": {
+   "rank": 141,
+   "score": "4.0",
+   "entry": "Kappl",
+   "url": "https://www.skiresort.com/en/ski-resort/kappl/test-report/"
+  },
+  "zugspitze": {
+   "rank": 390,
+   "score": "3.4",
+   "entry": "Zugspitze",
+   "url": "https://www.skiresort.com/en/ski-resort/zugspitze/test-report/"
+  },
+  "garmisch": {
+   "rank": 214,
+   "score": "3.8",
+   "entry": "Garmisch-Classic – Garmisch-Partenkirchen",
+   "url": "https://www.skiresort.com/en/ski-resort/garmisch-classic-garmisch-partenkirchen/test-report/"
+  }
+ }
+}

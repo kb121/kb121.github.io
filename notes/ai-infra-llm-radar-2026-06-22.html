@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<!--
+  =========================================================================
+  AI INFRA / LLM RADAR — STABLE URL NOTE
+  -------------------------------------------------------------------------
+  Updated by the daily automation. Keep this stable filename because external
+  bookmarks point to /notes/ai-infra-llm-radar-2026-06-22.html.
+  =========================================================================
+-->
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <title data-zh="AI Infra / 大模型雷达:多窗口热点与趋势 — 庄宏" data-en="AI Infra / LLM Radar: Multi-window Signals and Trends — Hong Zhuang">AI Infra / 大模型雷达:多窗口热点与趋势 — 庄宏</title>
+    <meta name="description" content="2026-08-05 快照:统计 AI Infra 和大模型相关的当天、一周、一个月、半年、一年热点,结合 GitHub、官方博客、release notes 与新闻证据,分析历史、当下与未来技术趋势。" />
+    <link rel="canonical" href="https://www.hzhuang.org/notes/ai-infra-llm-radar-2026-06-22.html" />
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="../css/notes.css?ver=3.0.1" rel="stylesheet" />
+
+    <style>
+      /* ===== Scoped animated figures for the AI Infra radar note (动图) ===== */
+      .radar-note { --hot: #f97316; --infra: #38bdf8; --agent: #a855f7; --cache: #22c55e; --kernel: #facc15; }
+      .radar-lede { font-size: 1.02rem; line-height: 1.85; }
+      .radar-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 1.2rem 0 1.6rem; }
+      .radar-kpi { padding: 13px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+      .radar-kpi b { display: block; font-family: var(--font-mono); font-size: 1.36rem; color: var(--accent-1); }
+      .radar-kpi span { display: block; margin-top: 4px; font-size: .78rem; color: var(--text-muted); }
+      .radar-fig { margin: 1.55rem 0; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+      .radar-fig .fig-title { font-family: var(--font-mono); font-size: .74rem; color: var(--accent-1); margin-bottom: 14px; letter-spacing: .02em; }
+      .radar-fig .fig-cap { display: block; margin-top: 12px; color: var(--text-muted); font-size: .82rem; line-height: 1.6; }
+      .radar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(238px, 1fr)); gap: 10px; }
+      .radar-card { position: relative; padding: 13px 13px 12px; border: 1px solid var(--border); border-left: 3px solid var(--cat, var(--accent-1)); border-radius: 14px; background: var(--surface); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+      .radar-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,.22); border-color: var(--cat, var(--accent-1)); }
+      .radar-rank { font-family: var(--font-mono); font-size: .72rem; color: var(--cat, var(--accent-1)); }
+      .radar-card h4 { margin: 5px 0 6px; font-size: .95rem; }
+      .radar-card p { margin: 0; color: var(--text-muted); font-size: .82rem; line-height: 1.55; }
+      .radar-card .meta { margin-top: 9px; font-family: var(--font-mono); font-size: .66rem; color: var(--text-muted); }
+      .radar-card a { color: inherit; }
+
+      .pulse-radar { position: relative; min-height: 250px; display: grid; place-items: center; }
+      .pulse-core { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-family: var(--font-mono); color: #fff; background: var(--accent-grad-fill); box-shadow: 0 0 36px rgba(168,85,247,.35); z-index: 3; animation: core-pulse 2.4s ease-in-out infinite; }
+      .pulse-ring { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--c), transparent 10%); animation: ring-spin var(--d) linear infinite; }
+      .pulse-ring::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 18px var(--c); }
+      .pulse-chip { position: absolute; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-strong); font-family: var(--font-mono); font-size: .66rem; color: var(--text); animation: chip-float 3s ease-in-out infinite; }
+      .pulse-chip:nth-of-type(1) { top: 16px; left: 12%; }
+      .pulse-chip:nth-of-type(2) { top: 52px; right: 9%; animation-delay: .4s; }
+      .pulse-chip:nth-of-type(3) { bottom: 36px; left: 10%; animation-delay: .8s; }
+      .pulse-chip:nth-of-type(4) { bottom: 18px; right: 14%; animation-delay: 1.2s; }
+      @keyframes ring-spin { to { transform: rotate(360deg); } }
+      @keyframes core-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      @keyframes chip-float { 0%,100% { transform: translateY(0); opacity: .78; } 50% { transform: translateY(-7px); opacity: 1; } }
+
+      .window-bars { display: grid; gap: 9px; }
+      .window-row { display: grid; grid-template-columns: 86px 1fr 92px; gap: 10px; align-items: center; }
+      .window-row .label { font-family: var(--font-mono); font-size: .72rem; color: var(--text); }
+      .window-track { height: 22px; border-radius: 999px; background: color-mix(in srgb, var(--surface-strong), transparent 12%); overflow: hidden; border: 1px solid var(--border); }
+      .window-fill { display: block; height: 100%; width: var(--w); transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, var(--cat), color-mix(in srgb, var(--cat), white 30%)); border-radius: inherit; animation: bar-grow 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+      .window-row .val { font-family: var(--font-mono); font-size: .68rem; color: var(--text-muted); }
+      @keyframes bar-grow { to { transform: scaleX(1); } }
+
+      .flow-svg { width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+      .flow-box { fill: var(--surface-strong); stroke: var(--border-strong); }
+      .flow-hot { stroke: #a855f7; }
+      .flow-line { fill: none; stroke: #38bdf8; stroke-width: 2.5; stroke-dasharray: 7 9; animation: dash 1s linear infinite; }
+      .flow-line.alt { stroke: #22c55e; }
+      .flow-txt { font-family: var(--font-mono); font-size: 11px; fill: var(--text); }
+      .flow-sub { font-family: var(--font-mono); font-size: 8.5px; fill: var(--text-muted); }
+      .flow-dot { fill: #f97316; animation: dot-hop 4s ease-in-out infinite; }
+      @keyframes dash { to { stroke-dashoffset: -32; } }
+      @keyframes dot-hop { 0% { transform: translate(0,0); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(290px,0); } 88% { opacity: 1; } 100% { transform: translate(580px,0); opacity: 0; } }
+
+      .timeline { display: flex; align-items: stretch; gap: 4px; flex-wrap: wrap; }
+      .stage { flex: 1 1 120px; padding: 10px 8px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; opacity: .45; animation: stage-light 12s ease-in-out infinite; }
+      .stage:nth-child(2) { animation-delay: 2s; }
+      .stage:nth-child(3) { animation-delay: 4s; }
+      .stage:nth-child(4) { animation-delay: 6s; }
+      .stage:nth-child(5) { animation-delay: 8s; }
+      .stage:nth-child(6) { animation-delay: 10s; }
+      .stage .yr { font-family: var(--font-mono); font-size: .66rem; color: var(--accent-2); }
+      .stage .lb { margin-top: 4px; font-size: .74rem; color: var(--text); }
+      @keyframes stage-light { 0%,9% { opacity: .45; transform: translateY(0); border-style: dashed; } 18%,27% { opacity: 1; transform: translateY(-3px); border-color: var(--accent-2); border-style: solid; } 40%,100% { opacity: .45; transform: translateY(0); border-style: dashed; } }
+
+      .supply-loop { position: relative; min-height: 230px; display: grid; place-items: center; }
+      .supply-hub { width: 100px; height: 100px; border-radius: 28px; display: grid; place-items: center; text-align: center; font-family: var(--font-mono); font-size: .74rem; color: #fff; background: linear-gradient(135deg, #0369a1, #7e22ce); box-shadow: 0 0 36px rgba(56,189,248,.28); z-index: 2; }
+      .supply-orbit { position: absolute; width: 220px; height: 220px; border-radius: 50%; border: 1px dashed var(--border-strong); animation: supply-spin 9s linear infinite; }
+      .supply-orbit::before, .supply-orbit::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--cache); box-shadow: 0 0 16px var(--cache); }
+      .supply-orbit::before { top: -6px; left: calc(50% - 6px); }
+      .supply-orbit::after { bottom: -6px; left: calc(50% - 6px); background: var(--hot); box-shadow: 0 0 16px var(--hot); }
+      .supply-node { position: absolute; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-strong); font-family: var(--font-mono); font-size: .67rem; color: var(--text); }
+      .supply-node.gpu { top: 6px; left: 50%; transform: translateX(-50%); }
+      .supply-node.power { right: 6%; top: 44%; }
+      .supply-node.kv { bottom: 8px; left: 50%; transform: translateX(-50%); }
+      .supply-node.agent { left: 6%; top: 44%; }
+      @keyframes supply-spin { to { transform: rotate(360deg); } }
+
+      .mini-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .86rem; }
+      .mini-table th, .mini-table td { border: 1px solid var(--border); padding: 8px 9px; vertical-align: top; }
+      .mini-table th { background: var(--surface); font-family: var(--font-mono); font-size: .72rem; color: var(--accent-1); }
+      .mini-table td { color: var(--text-muted); }
+      .mini-table strong { color: var(--text); }
+      .source-list li { margin-bottom: .55rem; }
+
+      @media (max-width: 720px) {
+        .window-row { grid-template-columns: 72px 1fr; }
+        .window-row .val { grid-column: 2; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pulse-ring, .pulse-core, .pulse-chip, .window-fill, .flow-line, .flow-dot, .stage, .supply-orbit { animation: none !important; }
+        .window-fill { transform: scaleX(1); }
+        .stage { opacity: 1; }
+      }
+
+      /* Readable in both themes (light is the default look) */
+      [data-theme="light"] .radar-note { --hot: #c2410c; --infra: #0369a1; --agent: #7e22ce; --cache: #15803d; --kernel: #a16207; }
+    </style>
+  </head>
+  <body id="top" class="note-page radar-note">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="../index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../notes.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回笔记列表</span><span lang="en" class="i18n-en">Back to notes</span></a
+        >
+
+        <header class="note-head">
+          <div class="note-meta">
+            <span>2026-08-05</span>
+            <span class="tags"><span>AI Infra</span><span>LLM</span><span>Inference</span><span>KV Cache</span><span>Agents</span><span>Trend Analysis</span></span>
+          </div>
+          <h1><span lang="zh-CN" class="i18n-zh">AI Infra / 大模型雷达:多窗口热点与趋势</span><span lang="en" class="i18n-en">AI Infra / LLM Radar: Multi-window Signals and Trends</span></h1>
+        </header>
+
+        <div class="prose">
+          <p class="radar-lede"><span lang="zh-CN" class="i18n-zh">这是一份截至 <strong>2026-08-05 20:02 UTC</strong> 的 AI Infra / 大模型雷达,<strong>已存档,不再更新</strong>。统计口径分两层:
+            <strong>GitHub/官方 release</strong>看推理引擎、kernel、KV cache、Agent runtime、MCP / gateway 的版本节奏;
+            <strong>新闻与研究证据</strong>看数据中心融资、电力、Blackwell/FP4、开源权重模型带来的基础设施重排。下面按当天、一周、一个月、半年、一年五个窗口汇总,再给出 10 个热点和带证据的趋势判断。</span><span lang="en" class="i18n-en">This is an AI Infra / LLM radar as of <strong>2026-08-05 20:02 UTC</strong>, now <strong>archived and no longer updated</strong>. It reads on two levels: <strong>GitHub and official releases</strong> for the cadence of inference engines, kernels, KV cache, agent runtimes and MCP / gateway work; <strong>news and research evidence</strong> for the infrastructure reshuffle driven by data-centre financing, power, Blackwell/FP4 and open-weight models. Below: five windows (day, week, month, half-year, year), then ten signals and an evidence-backed read on the trend.</span></p>
+
+          <div class="radar-kpis">
+            <div class="radar-kpi"><b>5</b><span><span lang="zh-CN" class="i18n-zh">时间窗口:当天 / 周 / 月 / 半年 / 一年</span><span lang="en" class="i18n-en">Windows: day / week / month / half-year / year</span></span></div>
+            <div class="radar-kpi"><b>24</b><span><span lang="zh-CN" class="i18n-zh">证据源:GitHub release / issue、官方博客、新闻</span><span lang="en" class="i18n-en">Sources: GitHub releases and issues, official blogs, news</span></span></div>
+            <div class="radar-kpi"><b>10</b><span><span lang="zh-CN" class="i18n-zh">本次人工复核热点</span><span lang="en" class="i18n-en">Signals hand-checked for this edition</span></span></div>
+            <div class="radar-kpi"><b>5</b><span><span lang="zh-CN" class="i18n-zh">动图:雷达 / 窗口 / 时间线 / 状态 / 供给</span><span lang="en" class="i18n-en">Figures: radar / windows / timeline / state / supply</span></span></div>
+          </div>
+
+          <div class="radar-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">动态图 1:本日雷达扫描</span><span lang="en" class="i18n-en">Figure 1 · Today's radar sweep</span></div>
+            <div class="pulse-radar" aria-label="AI infrastructure radar animation">
+              <div class="pulse-ring" style="--s: 230px; --c: var(--infra); --d: 16s"></div>
+              <div class="pulse-ring" style="--s: 168px; --c: var(--cache); --d: 11s"></div>
+              <div class="pulse-ring" style="--s: 112px; --c: var(--agent); --d: 7s"></div>
+              <div class="pulse-core">AI Infra<br />Radar</div>
+              <span class="pulse-chip">vLLM KV offload</span>
+              <span class="pulse-chip">KV cache</span>
+              <span class="pulse-chip">MCP / agents</span>
+              <span class="pulse-chip">GW power</span>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">读法:越靠近中心,越接近“生产推理路径”;外圈是工具生态、协议和供给侧约束。今天的中心信号不是单个大模型发布,而是 vLLM KV offload 的内核兼容性修复、OpenAI/Georgia Power 3.2GW 合同审查、LiteLLM 1.95.0 MCP gateway 正式版与 FlashInfer nightly 共同说明“可服务化细节”仍在快速迭代。</span><span lang="en" class="i18n-en">How to read it: the closer to the centre, the closer to the production inference path; the outer rings are tooling, protocols and supply-side constraints. Today's central signal is not a single model launch but a kernel-compatibility fix for vLLM KV offload, regulatory review of the OpenAI / Georgia Power 3.2GW contract, and LiteLLM 1.95.0's MCP gateway GA alongside FlashInfer nightlies — all saying the same thing: the serviceability details are still moving fast.</span></span>
+          </div>
+
+          <h2><span lang="zh-CN" class="i18n-zh">一、多窗口统计</span><span lang="en" class="i18n-en">1 · Multi-window tally</span></h2>
+          <p><span lang="zh-CN" class="i18n-zh">下面的统计不做“纯星标榜”。短窗口优先看可验证的当天/近周 release 与新闻事件;宽窗口叠加核心项目 release notes、官方博客、工程 benchmark 与行业 capex / power 报告,避免只看到老牌高星仓库的静态热度。</span><span lang="en" class="i18n-en">This is not a raw star ranking. Short windows favour verifiable same-day and same-week releases and news; wider windows layer in core-project release notes, official blogs, engineering benchmarks and industry capex / power reports, so the view is not dominated by the static popularity of long-established repos.</span></p>
+
+          <div class="radar-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">动态图 2:热点窗口强度</span><span lang="en" class="i18n-en">Figure 2 · Signal density by window</span></div>
+            <div class="window-bars">
+              <div class="window-row"><span class="label"><span lang="zh-CN" class="i18n-zh">当天</span><span lang="en" class="i18n-en">Day</span></span><span class="window-track"><span class="window-fill" style="--w: 82%; --cat: var(--hot)"></span></span><span class="val">KV offload + 3.2GW</span></div>
+              <div class="window-row"><span class="label"><span lang="zh-CN" class="i18n-zh">一周</span><span lang="en" class="i18n-en">Week</span></span><span class="window-track"><span class="window-fill" style="--w: 92%; --cat: var(--agent)"></span></span><span class="val">LiteLLM / llama.cpp</span></div>
+              <div class="window-row"><span class="label"><span lang="zh-CN" class="i18n-zh">一月</span><span lang="en" class="i18n-en">Month</span></span><span class="window-track"><span class="window-fill" style="--w: 88%; --cat: var(--infra)"></span></span><span class="val">Kimi K3 / MCP</span></div>
+              <div class="window-row"><span class="label"><span lang="zh-CN" class="i18n-zh">半年</span><span lang="en" class="i18n-en">Half-year</span></span><span class="window-track"><span class="window-fill" style="--w: 95%; --cat: var(--cache)"></span></span><span class="val">KV data plane</span></div>
+              <div class="window-row"><span class="label"><span lang="zh-CN" class="i18n-zh">一年</span><span lang="en" class="i18n-en">Year</span></span><span class="window-track"><span class="window-fill" style="--w: 100%; --cat: var(--kernel)"></span></span><span class="val">open weights + capex</span></div>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">动态图把“事件密度”映射到强度:当天是生产 bugfix 与电力合同信号;一周内 LiteLLM 1.95.0、llama.cpp b10231、FlashInfer 0.6.17 nightly、vLLM 0.26.0 形成高密度窗口;半年/一年窗口显示约束从 GPU 转向电力、资本、KV 复用与单位任务成本。</span><span lang="en" class="i18n-en">The figure maps event density to intensity. Today is production bugfixes and power contracts; within the week LiteLLM 1.95.0, llama.cpp b10231, FlashInfer 0.6.17 nightly and vLLM 0.26.0 form a dense cluster; the half-year and year windows show the binding constraint shifting from GPUs to power, capital, KV reuse and cost per task.</span></span>
+          </div>
+
+          <table class="mini-table">
+            <thead>
+              <tr><th><span lang="zh-CN" class="i18n-zh">窗口</span><span lang="en" class="i18n-en">Window</span></th><th><span lang="zh-CN" class="i18n-zh">统计结论</span><span lang="en" class="i18n-en">What it shows</span></th><th><span lang="zh-CN" class="i18n-zh">代表证据</span><span lang="en" class="i18n-en">Representative evidence</span></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span lang="zh-CN" class="i18n-zh"><strong>当天</strong></span><span lang="en" class="i18n-en"><strong>Day</strong></span></td>
+                <td><span lang="zh-CN" class="i18n-zh">当天信号偏“生产可用性”。vLLM <strong>PR #51116</strong> 针对 Linux &lt; 5.14 上 <code>MADV_POPULATE_WRITE</code> 不支持导致 <code>TieringOffloadingSpec</code> 启动失败的问题做 fallback;同时 Georgia PSC 正审查 OpenAI / Georgia Power 3.2GW 数据中心供电合同,说明推理/训练平台的瓶颈已经横跨内核 API 与电网合同。</span><span lang="en" class="i18n-en">Today's signals lean toward production readiness. vLLM <strong>PR #51116</strong> adds a fallback for Linux &lt; 5.14, where the lack of <code>MADV_POPULATE_WRITE</code> made <code>TieringOffloadingSpec</code> fail to start. Meanwhile the Georgia PSC is reviewing the OpenAI / Georgia Power 3.2GW data-centre supply contract — the bottleneck for inference and training platforms now spans kernel APIs and grid contracts alike.</span></td>
+                <td><a href="https://github.com/vllm-project/vllm/pull/51116">vLLM PR #51116</a>; <a href="https://thecurrentga.org/2026/08/04/state-regulator-reviews-openai-georgia-power-contract/">The Current:Georgia Power contract</a>; <a href="https://www.ajc.com/news/2026/08/openai-in-georgia-how-20b-data-center-plan-secretly-took-root-in-effingham/">AJC:OpenAI Georgia campus</a></td>
+              </tr>
+              <tr>
+                <td><span lang="zh-CN" class="i18n-zh"><strong>一周</strong></span><span lang="en" class="i18n-en"><strong>Week</strong></span></td>
+                <td><span lang="zh-CN" class="i18n-zh">一周窗口是 serving stack 对齐。LiteLLM <strong>v1.95.0</strong> 把 MCP Gateway DCR、RFC 8707 resource indicators、Anthropic <code>/v1/messages</code> 和 Rust gateway 汇到正式版;llama.cpp <strong>b10231/b10227</strong> 继续补 Qwen3 parser、DSpark sidecar resolution;FlashInfer nightly-v0.6.17-20260803 延续 SM107/FP4/MoE routing。</span><span lang="en" class="i18n-en">The week is about the serving stack converging. LiteLLM <strong>v1.95.0</strong> brings MCP Gateway DCR, RFC 8707 resource indicators, Anthropic <code>/v1/messages</code> and the Rust gateway to GA; llama.cpp <strong>b10231/b10227</strong> continues filling in the Qwen3 parser and DSpark sidecar resolution; FlashInfer nightly-v0.6.17-20260803 keeps iterating on SM107 / FP4 / MoE routing.</span></td>
+                <td><a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0">LiteLLM v1.95.0</a>; <a href="https://docs.litellm.ai/release_notes/v1.95.0/v1-95-0">LiteLLM 1.95 notes</a>; <a href="https://newreleases.io/project/github/ggml-org/llama.cpp/release/b10227">llama.cpp b10227</a>; <a href="https://github.com/flashinfer-ai/flashinfer/releases">FlashInfer releases</a></td>
+              </tr>
+              <tr>
+                <td><span lang="zh-CN" class="i18n-zh"><strong>一月</strong></span><span lang="en" class="i18n-en"><strong>Month</strong></span></td>
+                <td><span lang="zh-CN" class="i18n-zh">一个月窗口里,开源 frontier 模型和 Agent Infra 同时把服务端复杂度推高。Kimi K3 公开 2.8T MoE、1M context、KDA、MXFP4/MXFP8 和 day-0 vLLM recipe;MCP <strong>2026-07-28</strong> 正式把 core 改为 stateless request/response,移除 initialize/session header 并加强 OAuth/OIDC。</span><span lang="en" class="i18n-en">Over a month, open frontier models and agent infra pushed server-side complexity up together. Kimi K3 disclosed a 2.8T MoE, 1M context, KDA, MXFP4/MXFP8 and a day-0 vLLM recipe; MCP <strong>2026-07-28</strong> formally moved its core to stateless request/response, dropping initialize/session headers and hardening OAuth/OIDC.</span></td>
+                <td><a href="https://www.kimi.com/en/blog/kimi-k3">Kimi K3 technical blog</a>; <a href="https://vllm-project.github.io/2026/07/27/k3.html">vLLM Kimi K3 day-0 support</a>; <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/">MCP 2026-07-28 spec blog</a>; <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP changelog</a></td>
+              </tr>
+              <tr>
+                <td><span lang="zh-CN" class="i18n-zh"><strong>半年</strong></span><span lang="en" class="i18n-en"><strong>Half-year</strong></span></td>
+                <td><span lang="zh-CN" class="i18n-zh">半年窗口里的结构性变化是 Blackwell/FP4 与 KV 数据层相互绑定。LMCache <strong>v0.5.2</strong> 要求配合 vLLM &ge; 0.26,支持 CacheBlend under HMA、MiniMax M3、P2P token matching;llm-d / vLLM native FS tier 把 KV block 从 GPU/CPU 扩展到共享文件系统,cache hit 开始影响路由和容量规划。</span><span lang="en" class="i18n-en">The structural change over six months is Blackwell/FP4 and the KV data layer becoming interlocked. LMCache <strong>v0.5.2</strong> requires vLLM ≥ 0.26 and supports CacheBlend under HMA, MiniMax M3 and P2P token matching; llm-d and vLLM's native FS tier extend KV blocks from GPU/CPU out to a shared filesystem, so cache hit rate starts to drive routing and capacity planning.</span></td>
+                <td><a href="https://github.com/LMCache/LMCache/releases">LMCache releases</a>; <a href="https://pypi.org/project/lmcache/">LMCache PyPI</a>; <a href="https://docs.vllm.ai/en/latest/features/kv_offloading_usage/">vLLM KV offloading guide</a>; <a href="https://llm-d.ai/blog/native-kv-cache-offloading-to-any-file-system-with-llm-d">llm-d KV offload</a></td>
+              </tr>
+              <tr>
+                <td><span lang="zh-CN" class="i18n-zh"><strong>一年</strong></span><span lang="en" class="i18n-en"><strong>Year</strong></span></td>
+                <td><span lang="zh-CN" class="i18n-zh">一年窗口显示两个反向拉力:一边是 gpt-oss / Kimi K3 / DeepSeek 这类开源权重模型把推理需求推向自托管、量化、MoE 和长上下文;另一边是 hyperscaler capex、数据中心电力和融资把“谁能稳定供给算力”变成基础设施核心问题。</span><span lang="en" class="i18n-en">The year shows two opposing pulls. On one side, open-weight models like gpt-oss, Kimi K3 and DeepSeek push demand toward self-hosting, quantisation, MoE and long context. On the other, hyperscaler capex, data-centre power and financing make "who can supply compute reliably" the central infrastructure question.</span></td>
+                <td><a href="https://openai.com/index/introducing-gpt-oss/">OpenAI gpt-oss</a>; <a href="https://github.com/openai/gpt-oss/">openai/gpt-oss</a>; <a href="https://www.cnbc.com/2026/07/27/nvidia-and-openai-in-talks-for-up-to-250-billion-dollar-ai-backstop.html">NVIDIA / OpenAI $250B backstop</a>; <a href="https://ir.amd.com/news-events/press-releases/detail/1292/amd-and-anthropic-announce-strategic-partnership-to-deploy-up-to-2-gigawatts-of-amd-instinct-mi450-series-gpus">AMD / Anthropic 2GW</a>; <a href="https://alcapitaladvisory.com/research/intelligence/ai-infrastructure.html">$725B AI capex analysis</a></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2><span lang="zh-CN" class="i18n-zh">二、热点信息 Top 10</span><span lang="en" class="i18n-en">2 · Top 10 signals</span></h2>
+          <div class="radar-grid">
+            <div class="radar-card" style="--cat: var(--hot)"><span class="radar-rank">#1 Today · KV offload reliability</span><h4><a href="https://github.com/vllm-project/vllm/pull/51116">vLLM PR #51116</a></h4><p><span lang="zh-CN" class="i18n-zh">针对 <code>MADV_POPULATE_WRITE</code> 在 Linux &lt; 5.14 返回 <code>EINVAL</code> 导致 <code>TieringOffloadingSpec</code> 不能启动的问题,新增一次性探测和 NumPy page-fault fallback。KV offload 进入“老内核也要跑”的生产兼容阶段。</span><span lang="en" class="i18n-en">Adds a one-time probe and a NumPy page-fault fallback for the case where <code>MADV_POPULATE_WRITE</code> returns <code>EINVAL</code> on Linux &lt; 5.14, preventing <code>TieringOffloadingSpec</code> from starting. KV offload has entered the phase where it must also run on older kernels.</span></p><div class="meta">created 2026-08-05 · +125/-6 · KV Offload</div></div>
+            <div class="radar-card" style="--cat: var(--hot)"><span class="radar-rank">#2 Today · Power contract</span><h4><a href="https://thecurrentga.org/2026/08/04/state-regulator-reviews-openai-georgia-power-contract/">OpenAI / Georgia Power 3.2GW</a></h4><p><span lang="zh-CN" class="i18n-zh">Georgia PSC 正审查 OpenAI Effingham 数据中心供电合同:3.2GW、2028-2032 分阶段供电、超过 100MW 合同需提前审查。AI Infra 的新“接口”不只在 API,也在公用事业监管。</span><span lang="en" class="i18n-en">The Georgia PSC is reviewing the power contract for OpenAI's Effingham data centre: 3.2GW, phased 2028-2032, with contracts above 100MW requiring prior review. AI infra's new interface is not only the API — it is also utility regulation.</span></p><div class="meta">$20B campus · 3.2GW · PSC review</div></div>
+            <div class="radar-card" style="--cat: var(--agent)"><span class="radar-rank">#3 Week · MCP gateway</span><h4><a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0">LiteLLM v1.95.0</a></h4><p><span lang="zh-CN" class="i18n-zh">正式版落地 MCP aggregate DCR discovery、identity-only session tokens、RFC 8707 resource indicators、Anthropic <code>/v1/messages</code> 与 standalone <code>/connect</code>。Gateway 从“转发请求”升级为 OAuth / IdP / tool policy 控制面。</span><span lang="en" class="i18n-en">GA lands MCP aggregate DCR discovery, identity-only session tokens, RFC 8707 resource indicators, Anthropic <code>/v1/messages</code> and a standalone <code>/connect</code>. The gateway is graduating from request forwarding to an OAuth / IdP / tool-policy control plane.</span></p><div class="meta">published 2026-08-03 · MCP DCR / Rust gateway</div></div>
+            <div class="radar-card" style="--cat: var(--infra)"><span class="radar-rank">#4 Week · Local inference</span><h4><a href="https://newreleases.io/project/github/ggml-org/llama.cpp/release/b10227">llama.cpp b10227</a> / b10231</h4><p><span lang="zh-CN" class="i18n-zh">b10227 增加 Qwen3 specialized parser、tagged thinking tool parser 和 <code>&lt;tool_call&gt;</code> 省略支持;b10231 继续改善 DSpark sidecar resolution。本地推理栈正被 coding/agent 模型的 tool-call 格式牵引。</span><span lang="en" class="i18n-en">b10227 adds a Qwen3 specialized parser, a tagged thinking tool parser and support for omitting <code>&lt;tool_call&gt;</code>; b10231 further improves DSpark sidecar resolution. The local inference stack is being pulled along by the tool-call formats of coding and agent models.</span></p><div class="meta">Qwen3 parser · DSpark sidecar · GGUF edge serving</div></div>
+            <div class="radar-card" style="--cat: var(--kernel)"><span class="radar-rank">#5 Week · Kernel substrate</span><h4><a href="https://github.com/flashinfer-ai/flashinfer/releases">FlashInfer nightly-v0.6.17</a></h4><p><span lang="zh-CN" class="i18n-zh">nightly 到 20260803,0.6.17rc1/0.6.16.post1 继续围绕 SM107、FP4 autotuner cache、CuTe DSL JIT、MoE routing 修复迭代。共享 kernel 层正在跟硬件 stepping、FP4 格式和 serving engine 节奏同步。</span><span lang="en" class="i18n-en">Nightlies through 20260803, with 0.6.17rc1 / 0.6.16.post1 iterating on SM107, the FP4 autotuner cache, CuTe DSL JIT and MoE routing fixes. The shared kernel layer is now synchronised with hardware steppings, FP4 formats and serving-engine cadence.</span></p><div class="meta">SM107 · FP4 · MoE · CuTe DSL JIT</div></div>
+            <div class="radar-card" style="--cat: var(--infra)"><span class="radar-rank">#6 Month · Open frontier model</span><h4><a href="https://vllm-project.github.io/2026/07/27/k3.html">Kimi K3 day-0 serving</a></h4><p><span lang="zh-CN" class="i18n-zh">vLLM 对 2.8T MoE、1M context、KDA、MXFP4、DSpark 做 day-0 serving,并报告 16x GB300 NVL72 上 DSpark 从 118 tok/s 提升到 370 tok/s。大模型发布正在同时发布 serving recipe。</span><span lang="en" class="i18n-en">vLLM shipped day-0 serving for the 2.8T MoE, 1M context, KDA, MXFP4 and DSpark, reporting DSpark going from 118 tok/s to 370 tok/s on 16× GB300 NVL72. Model launches now ship a serving recipe alongside the weights.</span></p><div class="meta">2.8T MoE · 1M context · DSpark · KDA</div></div>
+            <div class="radar-card" style="--cat: var(--cache)"><span class="radar-rank">#7 Month · KV data layer</span><h4><a href="https://github.com/LMCache/LMCache/releases">LMCache v0.5.2</a></h4><p><span lang="zh-CN" class="i18n-zh">v0.5.2 要求配合 vLLM &ge; 0.26,补 MiniMax M3、CacheBlend under HMA、dual-RoPE、P2P token matching 和 vLLM packed KV kernels。KV cache 正从进程内状态变成可版本化的数据层。</span><span lang="en" class="i18n-en">v0.5.2 requires vLLM ≥ 0.26 and adds MiniMax M3, CacheBlend under HMA, dual-RoPE, P2P token matching and vLLM packed KV kernels. KV cache is turning from in-process state into a versionable data layer.</span></p><div class="meta">vLLM 0.26 compatibility · CacheBlend · HMA</div></div>
+            <div class="radar-card" style="--cat: var(--agent)"><span class="radar-rank">#8 Month · Protocol</span><h4><a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/">MCP 2026-07-28 spec</a></h4><p><span lang="zh-CN" class="i18n-zh">正式 release 把 MCP core 从 stateful/bidirectional 改为 stateless request/response,移除 initialize/initialized 与 Mcp-Session-Id,并加入 RFC 9207 issuer validation、CIMD 等 OAuth/OIDC hardening。</span><span lang="en" class="i18n-en">The GA release moves the MCP core from stateful/bidirectional to stateless request/response, removing initialize/initialized and Mcp-Session-Id, and adding RFC 9207 issuer validation, CIMD and other OAuth/OIDC hardening.</span></p><div class="meta">stateless core · OAuth/OIDC hardening</div></div>
+            <div class="radar-card" style="--cat: var(--agent)"><span class="radar-rank">#9 Month · Stateful agents</span><h4><a href="https://github.com/langchain-ai/langgraph/releases/tag/1.2.10">LangGraph 1.2.10</a></h4><p><span lang="zh-CN" class="i18n-zh">1.2.10 增加 v3 <code>stream_events</code> typing、native projections 和 <code>trace_policy</code> 暴露;事件流文档强调 messages/tools/lifecycle/checkpoints 等 typed projections。Agent runtime 继续向可观察、可恢复状态机演进。</span><span lang="en" class="i18n-en">1.2.10 adds v3 <code>stream_events</code> typing, native projections and <code>trace_policy</code> exposure; the event-stream docs emphasise typed projections for messages, tools, lifecycle and checkpoints. Agent runtimes keep evolving toward observable, resumable state machines.</span></p><div class="meta">released 2026-07-28 · event streaming</div></div>
+            <div class="radar-card" style="--cat: var(--hot)"><span class="radar-rank">#10 Year · Supply and capex</span><h4><a href="https://www.cnbc.com/2026/07/27/nvidia-and-openai-in-talks-for-up-to-250-billion-dollar-ai-backstop.html">NVIDIA / OpenAI $250B</a> + <a href="https://ir.amd.com/news-events/press-releases/detail/1292/amd-and-anthropic-announce-strategic-partnership-to-deploy-up-to-2-gigawatts-of-amd-instinct-mi450-series-gpus">AMD / Anthropic 2GW</a></h4><p><span lang="zh-CN" class="i18n-zh">NVIDIA/OpenAI 10GW Ohio backstop 讨论与 AMD/Anthropic 2GW MI450/Helios 合作说明,AI Infra 的竞争单位已经从单卡性能扩大到 GW 级电力、融资、rack-scale 系统和模型/软件协同。</span><span lang="en" class="i18n-en">The NVIDIA/OpenAI 10GW Ohio backstop discussions and the AMD/Anthropic 2GW MI450/Helios partnership show that the unit of competition in AI infra has grown from single-card performance to gigawatt-scale power, financing, rack-scale systems and model/software co-design.</span></p><div class="meta">$250B guarantee talks · 2GW MI450 · H1 2027 first GW</div></div>
+          </div>
+
+          <h2><span lang="zh-CN" class="i18n-zh">三、趋势分析:历史、当下、未来</span><span lang="en" class="i18n-en">3 · Trend: past, present, future</span></h2>
+          <div class="radar-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">动态图 3:AI Infra 主线迁移</span><span lang="en" class="i18n-en">Figure 3 · The shifting main line of AI Infra</span></div>
+            <div class="timeline">
+              <div class="stage"><div class="yr">2020-2022</div><div class="lb"><span lang="zh-CN" class="i18n-zh">训练规模化<br />DeepSpeed / ZeRO</span><span lang="en" class="i18n-en">Training at scale<br/>DeepSpeed / ZeRO</span></div></div>
+              <div class="stage"><div class="yr">2023</div><div class="lb"><span lang="zh-CN" class="i18n-zh">服务吞吐<br />PagedAttention / llama.cpp</span><span lang="en" class="i18n-en">Serving throughput<br/>PagedAttention / llama.cpp</span></div></div>
+              <div class="stage"><div class="yr">2024</div><div class="lb"><span lang="zh-CN" class="i18n-zh">状态复用<br />RadixAttention / LMCache</span><span lang="en" class="i18n-en">State reuse<br/>RadixAttention / LMCache</span></div></div>
+              <div class="stage"><div class="yr">2025</div><div class="lb"><span lang="zh-CN" class="i18n-zh">Agent 化<br />MCP / coding agents</span><span lang="en" class="i18n-en">Going agentic<br/>MCP / coding agents</span></div></div>
+              <div class="stage"><div class="yr">2026 H1</div><div class="lb"><span lang="zh-CN" class="i18n-zh">KV 数据层<br />shared cache / storage</span><span lang="en" class="i18n-en">KV data layer<br/>shared cache / storage</span></div></div>
+              <div class="stage"><div class="yr">2026 Now</div><div class="lb"><span lang="zh-CN" class="i18n-zh">GW 供给 + spec<br />kernel co-design</span><span lang="en" class="i18n-en">GW supply + spec<br/>kernel co-design</span></div></div>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">结论:历史上“如何训练更大模型”是主线;现在“如何把长上下文、多轮 Agent、开源权重和昂贵算力稳定服务出去”成为主线;到 2026 年 8 月,这个问题已经同时落到 KV 数据层、协议无状态化、kernel/量化协同和 GW 级供电合同。</span><span lang="en" class="i18n-en">The read: historically the main line was how to train larger models; now it is how to reliably serve long context, multi-turn agents, open weights and expensive compute. By August 2026 that question lands simultaneously on the KV data layer, protocol statelessness, kernel/quantisation co-design and gigawatt-scale power contracts.</span></span>
+          </div>
+
+          <h3><span lang="zh-CN" class="i18n-zh">历史:从模型训练优化到推理服务优化</span><span lang="en" class="i18n-en">Past: from training optimisation to serving optimisation</span></h3>
+          <p><span lang="zh-CN" class="i18n-zh">早期 AI Infra 的核心矛盾是训练阶段的显存和通信,代表是 DeepSpeed/ZeRO 这类分布式优化库。2023 年后,开源大模型开始从“可训练”转向“可服务”:vLLM 用 PagedAttention 解决 KV cache 碎片化,llama.cpp 把本地推理变成开发者日常工具。到 2025-2026 年,OpenAI gpt-oss、DeepSeek、Kimi K3 这类 open-weight / open-frontier 模型把评价指标从“能跑”推到“能长期、低成本、带工具、长上下文地服务”。证据是 gpt-oss 的 Apache 2.0、MoE、MXFP4、128k context 和单 80GB GPU/16GB 部署目标,以及 Kimi K3 的 2.8T MoE、1M context、KDA 与 day-0 serving recipe。</span><span lang="en" class="i18n-en">Early AI infra was dominated by training-side memory and communication, exemplified by distributed libraries like DeepSpeed/ZeRO. After 2023 open models shifted from "trainable" to "servable": vLLM solved KV cache fragmentation with PagedAttention, and llama.cpp made local inference an everyday developer tool. By 2025-2026, open-weight and open-frontier models such as OpenAI gpt-oss, DeepSeek and Kimi K3 moved the yardstick from "it runs" to "it serves long context with tools, cheaply, over time." The evidence: gpt-oss shipping Apache 2.0, MoE, MXFP4, 128k context and single-80GB-GPU / 16GB deployment targets, and Kimi K3 shipping a 2.8T MoE, 1M context, KDA and a day-0 serving recipe.</span></p>
+
+          <h3><span lang="zh-CN" class="i18n-zh">当下:推理引擎、KV cache、Agent runtime 同时收敛</span><span lang="en" class="i18n-en">Present: inference engines, KV cache and agent runtimes converging at once</span></h3>
+          <p><span lang="zh-CN" class="i18n-zh">2026 年 8 月 5 日附近的证据很集中:vLLM 0.26.0 把 Inkling、DeepSeek-V4、flexible attention backend、KV offloading/tiered secondary storage 和 streaming parser engine 放在同一条 release 主线;PR #51116 又暴露出 tiered KV offload 需要处理 Linux 发行版内核差异;FlashInfer 0.6.16/0.6.17rc1/nightly 则围绕 SM107、FP4 autotuner、JIT cache、MoE routing 修复快速迭代。这说明 serving engine 已经从“单点 kernel 优化”进入“调度器 + kernel substrate + 硬件量化格式 + 模型 parser + OS 兼容性”的协同优化。</span><span lang="en" class="i18n-en">The evidence around 5 August 2026 is unusually concentrated. vLLM 0.26.0 puts Inkling, DeepSeek-V4, a flexible attention backend, KV offloading / tiered secondary storage and a streaming parser engine on one release line; PR #51116 then exposes that tiered KV offload has to cope with kernel differences across Linux distributions; FlashInfer 0.6.16 / 0.6.17rc1 / nightly iterate rapidly on SM107, the FP4 autotuner, JIT cache and MoE routing. Serving engines have moved past single-point kernel optimisation into co-optimising scheduler, kernel substrate, hardware quantisation format, model parser and OS compatibility.</span></p>
+          <p><span lang="zh-CN" class="i18n-zh">另一个当下变化是 KV cache 的身份变化。LMCache v0.5.2、vLLM tiered storage、llm-d filesystem KV offload 都把 KV 从进程内缓存推进到跨副本、跨存储层、可安装升级的系统组件。Kimi K3 和 DeepSeek-V4-Flash 进一步放大这个问题:2.8T MoE、1M context、KDA、DSpark 和 FP4/FP8 KV 如果没有 prefix/KV 管理,模型开放并不等于低成本可服务。也就是说,KV cache 不再只是 GPU 内存管理细节,而是新的“推理数据平面”。</span><span lang="en" class="i18n-en">The other shift is what KV cache <em>is</em>. LMCache v0.5.2, vLLM tiered storage and llm-d filesystem KV offload all push KV from an in-process cache to a cross-replica, cross-tier, installable and upgradable system component. Kimi K3 and DeepSeek-V4-Flash amplify this: with a 2.8T MoE, 1M context, KDA, DSpark and FP4/FP8 KV, opening the weights does not make the model cheap to serve unless prefix and KV management come with it. KV cache is no longer a GPU memory-management detail — it is the new inference data plane.</span></p>
+
+          <div class="radar-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">动态图 4:生产推理路径从无状态变成有状态</span><span lang="en" class="i18n-en">Figure 4 · The production inference path went from stateless to stateful</span></div>
+            <svg class="flow-svg" viewBox="0 0 720 170" role="img" aria-label="Stateful LLM serving pipeline">
+              <rect class="flow-box" x="18" y="52" width="118" height="58" rx="12"></rect>
+              <text class="flow-txt" x="77" y="77" text-anchor="middle">Agent / RAG</text>
+              <text class="flow-sub" x="77" y="94" text-anchor="middle">multi-turn prompts</text>
+              <path class="flow-line" d="M140 82 C190 82, 210 82, 258 82"></path>
+              <rect class="flow-box flow-hot" x="260" y="52" width="132" height="58" rx="12"></rect>
+              <text class="flow-txt" x="326" y="77" text-anchor="middle">Serving Engine</text>
+              <text class="flow-sub" x="326" y="94" text-anchor="middle">vLLM / SGLang</text>
+              <path class="flow-line alt" d="M396 82 C446 82, 466 82, 512 82"></path>
+              <rect class="flow-box flow-hot" x="514" y="52" width="178" height="58" rx="12"></rect>
+              <text class="flow-txt" x="603" y="77" text-anchor="middle">KV Data Plane</text>
+              <text class="flow-sub" x="603" y="94" text-anchor="middle">GPU / CPU / SSD / FS</text>
+              <circle class="flow-dot" cx="88" cy="82" r="6"></circle>
+              <path class="flow-line alt" d="M603 112 C520 154, 412 154, 326 113"></path>
+              <text class="flow-sub" x="463" y="150" text-anchor="middle">cache hit feeds scheduler decisions</text>
+            </svg>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">过去:request 进来,模型算完就结束。现在:request、prefix、tool call、cache hit、storage tier 都影响下一步调度。</span><span lang="en" class="i18n-en">Before: a request arrives, the model computes, done. Now: the request, its prefix, tool calls, cache hits and storage tier all feed back into the next scheduling decision.</span></span>
+          </div>
+
+          <div class="radar-fig">
+            <div class="fig-title"><span lang="zh-CN" class="i18n-zh">动态图 5:算力供给飞轮</span><span lang="en" class="i18n-en">Figure 5 · The compute supply flywheel</span></div>
+            <div class="supply-loop" aria-label="AI infrastructure supply flywheel animation">
+              <div class="supply-orbit"></div>
+              <div class="supply-hub">AI Infra<br />Flywheel</div>
+              <span class="supply-node gpu">GPU / rack</span>
+              <span class="supply-node power">power / debt</span>
+              <span class="supply-node kv">KV / cache</span>
+              <span class="supply-node agent">agent demand</span>
+            </div>
+            <span class="fig-cap"><span lang="zh-CN" class="i18n-zh">读法:模型能力提升带来 Agent demand;长上下文和多工具调用推高 KV / cache 价值;供给侧需要 GPU/rack、电力和债务融资一起到位。NVIDIA/OpenAI $250B backstop 讨论、AMD/Anthropic 2GW MI450 合作、OpenAI Georgia 3.2GW 合同审查,都是这个飞轮从软件问题扩展为资本、电力和系统工程问题的证据。</span><span lang="en" class="i18n-en">How to read it: model capability drives agent demand; long context and multi-tool calls raise the value of KV and caching; the supply side needs GPUs/racks, power and debt financing to arrive together. The NVIDIA/OpenAI $250B backstop talks, the AMD/Anthropic 2GW MI450 partnership and the OpenAI Georgia 3.2GW contract review are all evidence of this flywheel expanding from a software problem into one of capital, power and systems engineering.</span></span>
+          </div>
+
+          <h3><span lang="zh-CN" class="i18n-zh">未来:五个判断</span><span lang="en" class="i18n-en">Future: five calls</span></h3>
+          <ol>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>KV cache 会产品化。</strong> 未来的推理平台会像今天的数据库一样管理 KV:容量、命中率、冷热分层、权限、持久化、跨副本一致性和成本都要被暴露。证据是 LMCache v0.5.2、vLLM native tiered offload、llm-d FS offload 与 PR #51116 的内核兼容性修复同时出现。</span><span lang="en" class="i18n-en"><strong>KV cache will be productised.</strong> Inference platforms will manage KV the way databases are managed today: capacity, hit rate, hot/cold tiering, permissions, persistence, cross-replica consistency and cost all surfaced. The evidence is LMCache v0.5.2, vLLM native tiered offload, llm-d FS offload and the kernel-compatibility fix in PR #51116 all appearing at once.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>推理引擎会继续“内核共享、调度分化”。</strong> FlashInfer 这类 kernel substrate 会被多个 engine 复用;差异化会体现在 scheduler、prefix/tree cache、speculative policy、observability、parser、OS 兼容性和硬件拓扑适配。</span><span lang="en" class="i18n-en"><strong>Inference engines will keep sharing kernels while diverging on scheduling.</strong> Kernel substrates like FlashInfer get reused across engines; differentiation shows up in the scheduler, prefix/tree cache, speculative policy, observability, parsers, OS compatibility and hardware topology adaptation.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>Agent Infra 会压迫 serving API。</strong> MCP 2026-07-28 的 stateless core、LiteLLM MCP OAuth/resource indicators、LangGraph event projections 都说明请求不再是单轮 chat completion,而是长链路、多工具、多状态、可回放、带凭证委托的 workflow。</span><span lang="en" class="i18n-en"><strong>Agent infra will squeeze the serving API.</strong> MCP's 2026-07-28 stateless core, LiteLLM's MCP OAuth and resource indicators, and LangGraph event projections all say the same thing: a request is no longer a single-turn chat completion but a long, multi-tool, multi-state, replayable workflow carrying delegated credentials.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>开放模型会把“部署 recipe”变成发布物的一部分。</strong> Kimi K3 的 day-0 vLLM 支持、DSpark draft、MXFP4/KDA/长上下文指南说明,未来模型发布若没有 serving recipe,社区很难把权重转成可用吞吐。</span><span lang="en" class="i18n-en"><strong>Open models will make the deployment recipe part of the release.</strong> Kimi K3's day-0 vLLM support, DSpark draft model and MXFP4/KDA/long-context guides suggest that a future release without a serving recipe will leave the community unable to turn weights into usable throughput.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><strong>指标会从平均 tokens/s 转向 p99 TTFT、cache hit value、每任务成本和每瓦 tokens。</strong> 长上下文 Agent 的用户体验受尾延迟和重复 prefill 支配;数据中心侧的约束也从“有没有 GPU”扩展到“有没有电、有没有融资、有没有可持续利用率”。</span><span lang="en" class="i18n-en"><strong>Metrics will move from average tokens/s to p99 TTFT, cache hit value, cost per task and tokens per watt.</strong> The user experience of long-context agents is governed by tail latency and repeated prefill; on the data-centre side the constraint has widened from "are there GPUs" to "is there power, financing and sustainable utilisation."</span></li>
+          </ol>
+
+          <h2><span lang="zh-CN" class="i18n-zh">四、证据索引</span><span lang="en" class="i18n-en">4 · Evidence index</span></h2>
+          <ul class="source-list">
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://github.com/vllm-project/vllm/pull/51116">vLLM PR #51116</a>:2026-08-05 创建,为 KV offload 的 <code>MADV_POPULATE_WRITE</code> 添加 Linux &lt; 5.14 fallback,避免 <code>TieringOffloadingSpec</code> 启动失败。</span><span lang="en" class="i18n-en"><a href="https://github.com/vllm-project/vllm/pull/51116">vLLM PR #51116</a>: opened 2026-08-05, adds a Linux &lt; 5.14 fallback for <code>MADV_POPULATE_WRITE</code> in KV offload so <code>TieringOffloadingSpec</code> no longer fails to start.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://thecurrentga.org/2026/08/04/state-regulator-reviews-openai-georgia-power-contract/">The Current:Georgia PSC reviews OpenAI-Georgia Power contract</a> 与 <a href="https://www.ajc.com/news/2026/08/openai-in-georgia-how-20b-data-center-plan-secretly-took-root-in-effingham/">AJC:OpenAI Georgia campus</a>:3.2GW、$20B、4.4M sqft、2028-2032 分阶段供电、1GW peak giveback。</span><span lang="en" class="i18n-en"><a href="https://thecurrentga.org/2026/08/04/state-regulator-reviews-openai-georgia-power-contract/">The Current: Georgia PSC reviews the OpenAI-Georgia Power contract</a> and <a href="https://www.ajc.com/news/2026/08/openai-in-georgia-how-20b-data-center-plan-secretly-took-root-in-effingham/">AJC: OpenAI's Georgia campus</a>: 3.2GW, $20B, 4.4M sqft, phased supply 2028-2032, 1GW peak giveback.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0">LiteLLM v1.95.0</a>, <a href="https://docs.litellm.ai/release_notes/v1.95.0/v1-95-0">release notes</a> 与 <a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0-rc.3">v1.95.0-rc.3</a>:MCP Gateway DCR、identity-only session、RFC 8707 resource indicators、Anthropic <code>/v1/messages</code>、standalone <code>/connect</code>。</span><span lang="en" class="i18n-en"><a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0">LiteLLM v1.95.0</a>, <a href="https://docs.litellm.ai/release_notes/v1.95.0/v1-95-0">release notes</a> and <a href="https://github.com/BerriAI/litellm/releases/tag/v1.95.0-rc.3">v1.95.0-rc.3</a>: MCP Gateway DCR, identity-only sessions, RFC 8707 resource indicators, Anthropic <code>/v1/messages</code>, standalone <code>/connect</code>.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://newreleases.io/project/github/ggml-org/llama.cpp/release/b10227">llama.cpp b10227</a> 与 <a href="https://www.aiaiaiaiaiaiaiaiaiaiaiaiaiaiaiai.com/item/5915aac688c08218">b10231 coverage</a>:Qwen3 specialized parser、tagged thinking tool parser、<code>&lt;tool_call&gt;</code> omission、DSpark sidecar resolution。</span><span lang="en" class="i18n-en"><a href="https://newreleases.io/project/github/ggml-org/llama.cpp/release/b10227">llama.cpp b10227</a> and <a href="https://www.aiaiaiaiaiaiaiaiaiaiaiaiaiaiaiai.com/item/5915aac688c08218">b10231 coverage</a>: Qwen3 specialized parser, tagged thinking tool parser, <code>&lt;tool_call&gt;</code> omission, DSpark sidecar resolution.</span></li>
+            <li><a href="https://github.com/flashinfer-ai/flashinfer/releases">FlashInfer releases</a>, <a href="https://newreleases.io/project/github/flashinfer-ai/flashinfer/release/v0.6.17rc1">v0.6.17rc1</a>, <a href="https://github.com/flashinfer-ai/flashinfer/pull/4122">PR #4122</a>:nightly-v0.6.17-20260803、SM107、FP4 autotuner cache、CuTe DSL JIT、MoE routing。</li>
+            <li><a href="https://github.com/vllm-project/vllm/releases/tag/v0.26.0">vLLM v0.26.0 release</a>:411 commits / 212 contributors,Inkling,DeepSeek-V4 performance,flexible attention backend,KV offloading/tiered secondary storage,streaming parser engine。</li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://vllm-project.github.io/2026/07/27/k3.html">vLLM Kimi K3 day-0 serving</a>, <a href="https://www.kimi.com/en/blog/kimi-k3">Kimi K3 technical blog</a>, <a href="https://arxiv.org/abs/2607.24653v1">Kimi K3 paper</a>:2.8T MoE,104B active,1M context,KDA,MXFP4/MXFP8,DSpark,16x GB300 NVL72 上 118 tok/s 到 370 tok/s。</span><span lang="en" class="i18n-en"><a href="https://vllm-project.github.io/2026/07/27/k3.html">vLLM Kimi K3 day-0 serving</a>, <a href="https://www.kimi.com/en/blog/kimi-k3">Kimi K3 technical blog</a>, <a href="https://arxiv.org/abs/2607.24653v1">Kimi K3 paper</a>: 2.8T MoE, 104B active, 1M context, KDA, MXFP4/MXFP8, DSpark, 118 → 370 tok/s on 16× GB300 NVL72.</span></li>
+            <li><a href="https://github.com/LMCache/LMCache/releases">LMCache releases</a>, <a href="https://pypi.org/project/lmcache/">LMCache PyPI</a>, <a href="https://docs.vllm.ai/en/latest/features/kv_offloading_usage/">vLLM KV offloading guide</a>, <a href="https://llm-d.ai/blog/native-kv-cache-offloading-to-any-file-system-with-llm-d">llm-d KV offload</a>:v0.5.2、CacheBlend under HMA、P2P token matching、CPU/FS tiered KV blocks。</li>
+            <li><a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/">MCP 2026-07-28 spec blog</a>, <a href="https://claude.com/blog/bringing-mcp-2026-07-28-to-claude">Claude MCP rollout</a>, <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP changelog</a>:stateless core,server/discover,extensions framework,RFC 9207 issuer validation,CIMD。</li>
+            <li><a href="https://github.com/langchain-ai/langgraph/releases/tag/1.2.10">LangGraph 1.2.10</a>, <a href="https://docs.langchain.com/oss/python/langgraph/event-streaming">Python event streaming docs</a>, <a href="https://docs.langchain.com/oss/javascript/langgraph/event-streaming">JS event streaming docs</a>:v3 <code>stream_events</code> typed projections,messages/tools/lifecycle/checkpoints channels。</li>
+            <li><a href="https://openai.com/index/introducing-gpt-oss/">OpenAI gpt-oss</a>, <a href="https://openai.com/index/gpt-oss-model-card/">model card</a>, <a href="https://github.com/openai/gpt-oss/">GitHub repo</a>:gpt-oss-120b/20b,Apache 2.0,MoE,128k context,MXFP4,80GB/16GB deployment targets。</li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://github.com/vllm-project/vllm/issues/51009">vLLM issue #51009</a>, <a href="https://github.com/vllm-project/vllm/issues/50772">issue #50772</a>, <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731">DeepSeek-V4-Flash-0731</a>:DSpark acceptance、fastsafetensors correctness、FP8/FP4/KV serving 的生产稳定性信号。</span><span lang="en" class="i18n-en"><a href="https://github.com/vllm-project/vllm/issues/51009">vLLM issue #51009</a>, <a href="https://github.com/vllm-project/vllm/issues/50772">issue #50772</a>, <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731">DeepSeek-V4-Flash-0731</a>: DSpark acceptance, fastsafetensors correctness, and production-stability signals for FP8/FP4/KV serving.</span></li>
+            <li><span lang="zh-CN" class="i18n-zh"><a href="https://www.cnbc.com/2026/07/27/nvidia-and-openai-in-talks-for-up-to-250-billion-dollar-ai-backstop.html">CNBC: NVIDIA / OpenAI $250B backstop</a>, <a href="https://ir.amd.com/news-events/press-releases/detail/1292/amd-and-anthropic-announce-strategic-partnership-to-deploy-up-to-2-gigawatts-of-amd-instinct-mi450-series-gpus">AMD / Anthropic 2GW MI450</a>, <a href="https://alcapitaladvisory.com/research/intelligence/ai-infrastructure.html">$725B AI capex analysis</a>:10GW Ohio,2GW Helios/MI450,2026 hyperscaler capex 与电力缺口。</span><span lang="en" class="i18n-en"><a href="https://www.cnbc.com/2026/07/27/nvidia-and-openai-in-talks-for-up-to-250-billion-dollar-ai-backstop.html">CNBC: NVIDIA / OpenAI $250B backstop</a>, <a href="https://ir.amd.com/news-events/press-releases/detail/1292/amd-and-anthropic-announce-strategic-partnership-to-deploy-up-to-2-gigawatts-of-amd-instinct-mi450-series-gpus">AMD / Anthropic 2GW MI450</a>, <a href="https://alcapitaladvisory.com/research/intelligence/ai-infrastructure.html">$725B AI capex analysis</a>: 10GW in Ohio, 2GW Helios/MI450, 2026 hyperscaler capex and the power gap.</span></li>
+          </ul>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../notes.html"><span lang="zh-CN" class="i18n-zh">返回笔记</span><span lang="en" class="i18n-en">Back to notes</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>

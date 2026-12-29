@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!--
+  =========================================================================
+  NEW NOTE TEMPLATE
+  -------------------------------------------------------------------------
+  How to use:
+    1. Copy this file to notes/<your-slug>.html
+    2. Fill in: <title>, the description, the canonical address, the <h1>,
+       the meta (date + tags), and the <div class="prose"> body.
+    3. Add a matching entry to notes/notes.js (see that file's header).
+    4. Add the link to the <noscript> list in notes.html.
+    5. Add the address to sitemap.xml.
+
+  Bilingual content is optional. Wrap text in:
+       <span lang="zh-CN" class="i18n-zh">中文</span><span lang="en" class="i18n-en">English</span>
+  and it follows the site-wide language toggle. If you only write one
+  language, just put plain text — it will show regardless of toggle.
+
+  The glass bar, the menus, the language switch and the appearance menu are
+  wired up by the shared css/design.css + scripts/app.js. Light is the default
+  look and dark is a choice, so check a note in both: use the colour variables
+  (--text, --surface, --border, --accent-1 ...) instead of fixed colours, and
+  put [data-theme="light"] before a selector to change something in light only.
+
+  A right-side overview (总览 / Overview) is generated automatically from the
+  <h2> / <h3> headings directly inside <div class="prose"> — you don't need to
+  write it by hand. It appears on wide screens once a note has 2+ headings and
+  tracks your scroll position. Just use plain <h2>/<h3> for section titles
+  (bilingual <span> wrappers are fine and will be mirrored in the overview).
+  =========================================================================
+-->
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      // Language, then theme, before the first paint. Same snippet on every page.
+      (function () {
+        var d = document.documentElement, lang = null, theme = null, dark, m;
+        d.classList.add('js');
+        try { lang = new URLSearchParams(location.search).get('lang'); } catch (_) {}
+        if (lang === 'en' || lang === 'zh') { try { localStorage.setItem('lang', lang); } catch (_) {} }
+        else { try { lang = localStorage.getItem('lang'); } catch (_) {} }
+        d.lang = lang === 'en' ? 'en' : 'zh-CN';
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.setAttribute('data-theme', dark ? 'dark' : 'light');
+        m = document.querySelector('meta[name="theme-color"]');
+        if (m && dark) m.content = '#070817';
+      })();
+    </script>
+
+    <!-- EDIT: page title -->
+    <title data-zh="笔记标题 — 庄宏" data-en="Note Title — Hong Zhuang">笔记标题 — 庄宏</title>
+    <meta name="description" content="" />
+    <!-- EDIT: put in the address of this note and remove the comment marks
+    <link rel="canonical" href="https://www.hzhuang.org/notes/your-slug.html" />
+    -->
+    <link rel="icon" href="../favicon.ico" />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+
+    <!-- Paths are ../ because notes live one folder down. -->
+    <link href="../css/font-awesome/css/all.min.css?ver=2.5.0" rel="stylesheet" />
+    <link href="../css/design.css?ver=3.0.1" rel="stylesheet" />
+    <link href="../css/notes.css?ver=3.0.1" rel="stylesheet" />
+  </head>
+  <body id="top" class="note-page">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a href="../index.html" class="brand">HZ.</a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="../index.html"><span lang="zh-CN" class="i18n-zh">首页</span><span lang="en" class="i18n-en">Home</span></a></li>
+          <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+          <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        </ul>
+      </nav>
+      <div class="right">
+        <button class="lang-toggle" data-lang-toggle aria-label="Switch language / 切换语言">
+          <span class="opt opt-zh" data-lang="zh">中</span>
+          <span class="opt opt-en" data-lang="en">EN</span>
+        </button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme / 切换主题">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <a href="../index.html#contact" class="nav-cta"
+          ><span lang="zh-CN" class="i18n-zh">聊一聊</span><span lang="en" class="i18n-en">Let&rsquo;s talk</span></a
+        >
+      </div>
+    </header>
+
+    <main>
+      <article class="note-article">
+        <a href="../notes.html" class="note-back"
+          ><span class="arrow">←</span> <span lang="zh-CN" class="i18n-zh">返回笔记列表</span><span lang="en" class="i18n-en">Back to notes</span></a
+        >
+
+        <header class="note-head">
+          <!-- EDIT: date + tags. Keep them in sync with notes/notes.js. -->
+          <div class="note-meta">
+            <span>2026-05-29</span>
+            <span class="tags"><span>Tag1</span><span>Tag2</span></span>
+          </div>
+          <!-- EDIT: note title -->
+          <h1><span lang="zh-CN" class="i18n-zh">笔记标题</span><span lang="en" class="i18n-en">Note Title</span></h1>
+        </header>
+
+        <!-- ===================== EDIT BELOW: your note body ===================== -->
+        <div class="prose">
+          <p>
+            <span lang="zh-CN" class="i18n-zh">在这里开始写你的笔记。普通文字、<strong>加粗</strong>、<a href="#">链接</a>、<code>行内代码</code> 都可以直接用。</span>
+            <span lang="en" class="i18n-en">Start writing your note here. Plain text, <strong>bold</strong>, <a href="#">links</a>, and <code>inline code</code> all work out of the box.</span>
+          </p>
+
+          <h2><span lang="zh-CN" class="i18n-zh">小标题</span><span lang="en" class="i18n-en">A heading</span></h2>
+          <p><span lang="zh-CN" class="i18n-zh">段落内容……</span><span lang="en" class="i18n-en">Paragraph content…</span></p>
+
+          <ul>
+            <li><span lang="zh-CN" class="i18n-zh">列表项一</span><span lang="en" class="i18n-en">List item one</span></li>
+            <li><span lang="zh-CN" class="i18n-zh">列表项二</span><span lang="en" class="i18n-en">List item two</span></li>
+          </ul>
+
+          <blockquote><span lang="zh-CN" class="i18n-zh">引用一句话。</span><span lang="en" class="i18n-en">A quote.</span></blockquote>
+
+          <pre><code>// code block
+def hello():
+    print("hi")</code></pre>
+        </div>
+        <!-- ===================== EDIT ABOVE ===================== -->
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand-big"><span lang="zh-CN" class="i18n-zh">庄&nbsp;宏</span><span lang="en" class="i18n-en">Hong&nbsp;Zhuang</span></div>
+      <ul>
+        <li><a href="../notes.html"><span lang="zh-CN" class="i18n-zh">笔记</span><span lang="en" class="i18n-en">Notes</span></a></li>
+        <li><a href="../apps.html"><span lang="zh-CN" class="i18n-zh">App</span><span lang="en" class="i18n-en">Apps</span></a></li>
+        <li><a href="https://linkedin.com/in/h-zhuang" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+        <li><a href="mailto:hong.zhuang@tum.de" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+      </ul>
+      <div class="meta">
+        &copy; <span id="footer-year">2026</span> Hong Zhuang &middot;
+        <a href="../notes.html"><span lang="zh-CN" class="i18n-zh">返回笔记</span><span lang="en" class="i18n-en">Back to notes</span></a>
+      </div>
+    </footer>
+
+    <script src="../scripts/app.js?ver=3.0.0" defer onerror="document.documentElement.classList.remove('js')"></script>
+  </body>
+</html>
